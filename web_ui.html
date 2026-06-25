@@ -111,7 +111,7 @@ html,body,#root { height:100%; margin:0; background:#0f1117; }
   </select>
 
   <div class="ml-auto flex items-center gap-2">
-    <input id="apiBase" value="http://localhost:8000"
+    <input id="apiBase" value=""
       class="text-xs bg-white/5 border border-white/10 text-slate-500 rounded-lg px-2.5 py-1.5 w-44 focus:outline-none focus:ring-1 focus:ring-blue-500"/>
     <div id="sessionBadge" class="text-xs text-slate-600 font-mono hidden">no session</div>
   </div>
@@ -166,7 +166,10 @@ html,body,#root { height:100%; margin:0; background:#0f1117; }
 const S = { mid:'', name:'', sid:null, chatId:null, history:[], busy:false };
 
 // ── API ───────────────────────────────────────────────────────────────────────
-const base = () => document.getElementById('apiBase').value.replace(/\/$/,'');
+const defaultApiBase = location.protocol === 'file:' ? 'http://localhost:8000' : location.origin;
+const apiBaseInput = document.getElementById('apiBase');
+apiBaseInput.value = apiBaseInput.value || defaultApiBase;
+const base = () => apiBaseInput.value.replace(/\/$/,'');
 const apiFetch = (path, opts={}) => fetch(base()+path, opts);
 const days = () => document.getElementById('daysSel').value;
 
