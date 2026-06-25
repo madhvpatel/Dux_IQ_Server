@@ -806,6 +806,14 @@ def ops_overview(days: int = 7):
     return res
 
 
+@app.get("/api/v1/ops/offline-terminals")
+def ops_offline_terminals(hours: int = 48, limit: int = 50):
+    """Terminals silent for N hours, measured against the fleet's latest heartbeat."""
+    from ops_tool_layer import find_offline_terminals
+    ctx = OpsContext.create(engine)
+    return find_offline_terminals(ctx, hours=hours, limit=limit)
+
+
 @app.get("/api/v1/ops/alerts")
 def ops_alerts_summary(active_only: bool = True, days: int = 7):
     """Live alert summary — counts by severity, list of active alerts."""
