@@ -1,0 +1,62 @@
+[
+  {
+    "trigger": "disputes/upi_disputes.md",
+    "also_include": "response_codes/upi_response_codes",
+    "reason": "UPI disputes reference auto-reversal rules and pending/deemed states"
+  },
+  {
+    "trigger": "disputes/chargeback_lifecycle.md",
+    "also_include": "settlements/payout_holds",
+    "reason": "Chargebacks trigger settlement deductions and rolling-reserve holds"
+  },
+  {
+    "trigger": "disputes/chargeback_lifecycle.md",
+    "also_include": "disputes/representment",
+    "reason": "Chargeback lifecycle continues into representment and pre-arbitration"
+  },
+  {
+    "trigger": "disputes/representment.md",
+    "also_include": "disputes/chargeback_lifecycle",
+    "reason": "Representment is part of the broader chargeback process chain"
+  },
+  {
+    "trigger": "settlements/reconciliation.md",
+    "also_include": "settlements/payout_holds",
+    "reason": "Settlement shortfalls are often caused by payout holds"
+  },
+  {
+    "trigger": "settlements/payout_holds.md",
+    "also_include": "disputes/chargeback_lifecycle",
+    "reason": "Payout holds are frequently triggered by chargeback thresholds"
+  },
+  {
+    "trigger": "settlements/settlement_lifecycle.md",
+    "also_include": "settlements/payout_holds",
+    "reason": "Settlement lifecycle includes hold and reserve conditions"
+  },
+  {
+    "trigger": "payments/upi.md",
+    "also_include": "disputes/upi_disputes",
+    "reason": "UPI payment failures can escalate to UDIR disputes"
+  },
+  {
+    "trigger": "compliance/mdr_rules.md",
+    "also_include": "payments/upi",
+    "reason": "MDR rules differ by payment rail — UPI has zero-MDR policy"
+  },
+  {
+    "trigger": "compliance/mdr_rules.md",
+    "also_include": "payments/cards",
+    "reason": "MDR rules differ by payment rail — cards have tiered MDR"
+  },
+  {
+    "trigger": "response_codes/upi_response_codes.md",
+    "also_include": "disputes/upi_disputes",
+    "reason": "Some UPI response codes (pending/deemed) lead to dispute eligibility"
+  },
+  {
+    "trigger": "services/instant_settlement.md",
+    "also_include": "settlements/settlement_lifecycle",
+    "reason": "Instant settlement is a variant of the standard settlement lifecycle"
+  }
+]

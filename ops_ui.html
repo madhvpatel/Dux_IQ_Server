@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>DUX IQ — Bank Ops Command Center</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*{font-family:'Inter',sans-serif;box-sizing:border-box}
+html,body,#root{height:100%;margin:0;background:#f1f5f9}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:#f1f5f9}
+::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:6px}
+::-webkit-scrollbar-thumb:hover{background:#94a3b8}
+
+/* ── Markdown ── */
+.md p{margin:0 0 .6em;color:#1e293b}.md p:last-child{margin:0}
+.md ul,.md ol{padding-left:1.5em;margin:.35em 0}.md li{margin-bottom:.25em;color:#1e293b}
+.md strong{font-weight:700;color:#0f172a}
+.md em{color:#334155}
+.md code{background:#e2e8f0;padding:.15em .4em;border-radius:4px;font-size:.85em;font-family:'JetBrains Mono',monospace;color:#1d4ed8}
+.md pre{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:.85em 1.1em;overflow-x:auto;margin:.5em 0}
+.md pre code{background:none;padding:0;font-size:.82em;color:#94a3b8}
+.md table{border-collapse:collapse;width:100%;font-size:.85rem;margin:.6em 0;border-radius:8px;overflow:hidden;border:1px solid #e2e8f0}
+.md th{background:#f8fafc;padding:7px 12px;text-align:left;font-weight:700;border-bottom:2px solid #e2e8f0;color:#475569;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em}
+.md td{padding:7px 12px;border-bottom:1px solid #f1f5f9;color:#334155}
+.md tr:last-child td{border-bottom:none}
+.md tr:nth-child(even) td{background:#fafafa}
+.md h3,.md h4{color:#0f172a;margin:.8em 0 .3em;font-size:1em;font-weight:700}
+.md blockquote{border-left:3px solid #3b82f6;padding:.4em 1em;background:#eff6ff;border-radius:0 8px 8px 0;margin:.5em 0;color:#1e40af}
+.md a{color:#2563eb;text-decoration:underline}
+
+/* ── Cursor ── */
+.cursor::after{content:'▌';animation:blink .55s step-end infinite;color:#3b82f6}
+@keyframes blink{50%{opacity:0}}
+
+/* ── Chips ── */
+.chip{transition:all .12s;cursor:pointer}
+.chip:hover{background:#2563eb !important;color:#fff !important;border-color:#2563eb !important}
+
+/* ── KPI cards ── */
+.kpi-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px 18px;transition:all .15s;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.kpi-card:hover{border-color:#bfdbfe;box-shadow:0 4px 12px rgba(37,99,235,.08)}
+
+/* ── Messages ── */
+.msg-ai{background:#fff;border:1px solid #e2e8f0;border-radius:16px;border-top-left-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.msg-user{background:#2563eb;border-radius:16px;border-bottom-right-radius:4px}
+
+/* ── Tool pills ── */
+.tool-pill{font-family:'JetBrains Mono',monospace;font-size:.72rem;background:#dcfce7;border:1px solid #86efac;color:#166534;border-radius:20px;padding:3px 10px;display:inline-flex;align-items:center;gap:5px;font-weight:500}
+.tool-pill.running{background:#dbeafe;border-color:#93c5fd;color:#1e40af}
+
+/* ── Drop zone ── */
+.img-drop-zone{border:2px dashed #cbd5e1;border-radius:14px;transition:all .15s;background:#f8fafc}
+.img-drop-zone.drag-over{border-color:#3b82f6;background:#eff6ff}
+
+/* ── Badges ── */
+.incident-badge{font-size:.68rem;padding:3px 8px;border-radius:20px;font-weight:700;letter-spacing:.03em}
+.badge-ok{background:#dcfce7;color:#166534;border:1px solid #86efac}
+.badge-warn{background:#fef9c3;color:#854d0e;border:1px solid #fde68a}
+.badge-crit{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5}
+
+/* ── Sidebar ── */
+.sidebar-btn{transition:all .12s;border-radius:8px;width:100%;text-align:left}
+.sidebar-btn:hover{background:#f1f5f9}
+.sidebar-btn.active{background:#eff6ff;color:#2563eb}
+
+/* ── Scrollable chat ── */
+#chat{scroll-behavior:smooth}
+textarea{resize:none;line-height:1.6}
+
+/* ── Section label ── */
+.nav-section{font-size:.68rem;color:#94a3b8;text-transform:uppercase;letter-spacing:.08em;font-weight:700;padding:16px 10px 5px}
+
+/* ── Inline chart ── */
+.ops-chart-card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.05);margin:10px 0}
+.ops-chart-title{padding:12px 18px 4px;font-size:.8125rem;font-weight:700;color:#334155;border-bottom:1px solid #f1f5f9}
+.ops-chart-body{padding:12px 16px 14px;position:relative}
+</style>
+</head>
+<body>
+<div id="root" class="flex h-full overflow-hidden">
+
+<!-- ══════════════════════════════════════════════════════
+     SIDEBAR
+══════════════════════════════════════════════════════ -->
+<div class="w-56 shrink-0 flex flex-col border-r border-slate-200 bg-white">
+
+  <!-- Logo -->
+  <div class="flex items-center gap-3 px-4 py-4 border-b border-slate-100">
+    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center shadow-md shadow-blue-200">
+      <svg class="w-4.5 h-4.5 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+      </svg>
+    </div>
+    <div>
+      <div class="text-slate-900 font-extrabold text-base leading-tight tracking-tight">DUX IQ</div>
+      <div class="text-slate-400 text-[11px] font-semibold uppercase tracking-widest">Ops Center</div>
+    </div>
+  </div>
+
+  <!-- Nav -->
+  <nav class="flex-1 px-2 pb-2 overflow-y-auto">
+    <div class="nav-section">Fleet</div>
+
+    <button onclick="quickAsk('Give me the full fleet overview for the last 7 days — success rate, GMV, pending settlements, and offline terminals.')"
+      class="sidebar-btn flex items-center gap-2.5 px-3 py-2.5 text-sm text-slate-600 hover:text-slate-900">
+      <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+      Overview
+    </button>
+
+    <button onclick="quickAsk('List the top 15 worst-performing terminals in the fleet by failure rate over the last 7 days. Include their merchant and success rate.')"
+      class="sidebar-btn flex items-center gap-2.5 px-3 py-2.5 text-sm text-slate-600 hover:text-slate-900">
+      <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+      Failing Terminals
+    </button>
+
+    <button onclick="quickAsk('Show me all terminals that have gone silent — no heartbeat in the last 48 hours. Which merchants are affected?')"
+      class="sidebar-btn flex items-center gap-2.5 px-3 py-2.5 text-sm text-slate-600 hover:text-slate-900">
+      <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18.364 5.636a9 9 0 010 12.728M15.536 8.464a5 5 0 010 7.072M4.93 5.636a9 9 0 000 12.728M7.757 8.464a5 5 0 000 7.072M12 13a1 1 0 100-2 1 1 0 000 2z"/></svg>
+      Offline Terminals
+    </button>
+
+    <button onclick="quickAsk('Break down all fleet-wide decline codes for the last 7 days. Identify which are systemic infrastructure failures vs expected customer decline codes. Give me blast radius for the top 5.')"
+      class="sidebar-btn flex items-center gap-2.5 px-3 py-2.5 text-sm text-slate-600 hover:text-slate-900">
+      <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+      Failure Breakdown
+    </button>
+
+    <button onclick="quickAsk('Which merchants have the largest pending settlement amounts? Show the top 10 and flag anything over ₹50,000.')"
+      class="sidebar-btn flex items-center gap-2.5 px-3 py-2.5 text-sm text-slate-600 hover:text-slate-900">
+      <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      Settlement Gaps
+    </button>
+
+    <div class="nav-section">Trends</div>
+
+    <button onclick="quickAsk('Show me the fleet success rate trend for the last 60 days. Include a chart.')"
+      class="sidebar-btn flex items-center gap-2.5 px-3 py-2.5 text-sm text-slate-600 hover:text-slate-900">
+      <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4v16"/></svg>
+      Success Rate
+    </button>
+
+    <button onclick="quickAsk('Show me the daily GMV trend for the last 30 days as a chart.')"
+      class="sidebar-btn flex items-center gap-2.5 px-3 py-2.5 text-sm text-slate-600 hover:text-slate-900">
+      <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+      GMV Trend
+    </button>
+
+    <button onclick="quickAsk('Chart the top failure codes trend over the last 60 days.')"
+      class="sidebar-btn flex items-center gap-2.5 px-3 py-2.5 text-sm text-slate-600 hover:text-slate-900">
+      <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      Failure Codes
+    </button>
+
+    <button onclick="quickAsk('Show me Kafka consumer lag trends over the last 30 days — include a chart.')"
+      class="sidebar-btn flex items-center gap-2.5 px-3 py-2.5 text-sm text-slate-600 hover:text-slate-900">
+      <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+      Kafka Lag
+    </button>
+
+    <div class="nav-section">RCA</div>
+
+    <button onclick="quickAsk('What are the most critical incidents in the fleet right now that need immediate attention? Focus on infrastructure failure codes, not customer-side declines.')"
+      class="sidebar-btn flex items-center gap-2.5 px-3 py-2.5 text-sm text-slate-600 hover:text-slate-900">
+      <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+      Active Incidents
+    </button>
+
+    <button onclick="openImageUpload()"
+      class="sidebar-btn flex items-center gap-2.5 px-3 py-2.5 text-sm text-slate-600 hover:text-slate-900">
+      <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
+      Analyse Screenshot
+    </button>
+
+    <div class="nav-section">Session</div>
+
+    <button onclick="newSession()"
+      class="sidebar-btn flex items-center gap-2.5 px-3 py-2.5 text-sm text-slate-600 hover:text-slate-900">
+      <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4"/></svg>
+      New Session
+    </button>
+  </nav>
+
+  <!-- Session badge -->
+  <div class="px-3 pb-4">
+    <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5">
+      <div class="text-[11px] text-slate-400 uppercase tracking-widest font-semibold mb-1">Session ID</div>
+      <div id="sessionId" class="text-[11px] font-mono text-slate-500 break-all leading-relaxed">none</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     MAIN AREA
+══════════════════════════════════════════════════════ -->
+<div class="flex-1 flex flex-col min-w-0 bg-[#f8fafc]">
+
+  <!-- KPI bar -->
+  <div class="shrink-0 border-b border-slate-200 bg-white px-5 py-3">
+    <div class="grid grid-cols-6 gap-3">
+
+      <div class="kpi-card cursor-pointer" onclick="quickAsk('Give me the full fleet overview for the last 7 days.')">
+        <div class="text-[11px] text-slate-400 uppercase tracking-widest font-semibold mb-1.5">Fleet SR</div>
+        <div id="kpi-sr" class="text-2xl font-extrabold text-slate-900">—</div>
+        <div class="text-xs text-slate-400 mt-0.5">success rate</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="text-[11px] text-slate-400 uppercase tracking-widest font-semibold mb-1.5">GMV (7d)</div>
+        <div id="kpi-gmv" class="text-2xl font-extrabold text-slate-900">—</div>
+        <div class="text-xs text-slate-400 mt-0.5">total volume</div>
+      </div>
+
+      <div class="kpi-card cursor-pointer" onclick="quickAsk('Show me merchants with large pending settlement balances.')">
+        <div class="text-[11px] text-slate-400 uppercase tracking-widest font-semibold mb-1.5">Pending</div>
+        <div id="kpi-pending" class="text-2xl font-extrabold text-amber-600">—</div>
+        <div class="text-xs text-slate-400 mt-0.5">unsettled</div>
+      </div>
+
+      <div class="kpi-card cursor-pointer" onclick="quickAsk('Show all offline terminals — no heartbeat in 48 hours.')">
+        <div class="text-[11px] text-slate-400 uppercase tracking-widest font-semibold mb-1.5">Offline</div>
+        <div id="kpi-offline" class="text-2xl font-extrabold text-red-600">—</div>
+        <div class="text-xs text-slate-400 mt-0.5">silent 48h+</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="text-[11px] text-slate-400 uppercase tracking-widest font-semibold mb-1.5">Transactions</div>
+        <div id="kpi-txns" class="text-2xl font-extrabold text-slate-900">—</div>
+        <div class="text-xs text-slate-400 mt-0.5">7-day total</div>
+      </div>
+
+      <div class="kpi-card cursor-pointer" onclick="quickAsk('Show me all active alerts and SLA breaches right now.')">
+        <div class="text-[11px] text-slate-400 uppercase tracking-widest font-semibold mb-1.5">Alerts</div>
+        <div id="kpi-alerts" class="text-2xl font-extrabold text-slate-900">—</div>
+        <div id="kpi-alerts-sub" class="text-xs text-slate-400 mt-0.5">active</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Chat -->
+  <div id="chat" class="flex-1 overflow-y-auto px-6 pt-5 pb-3 space-y-5"></div>
+
+  <!-- Input bar -->
+  <div class="shrink-0 border-t border-slate-200 bg-white px-5 pt-3 pb-4">
+
+    <!-- Image preview strip -->
+    <div id="imgPreviewStrip" class="hidden mb-3 items-center gap-3 bg-blue-50 border border-blue-200 rounded-xl px-3 py-2.5">
+      <img id="imgPreviewThumb" class="h-11 w-11 rounded-lg object-cover border border-blue-200 shrink-0"/>
+      <div class="flex-1 min-w-0">
+        <div id="imgPreviewName" class="text-sm font-medium text-slate-700 truncate"></div>
+        <div class="text-xs text-slate-500 mt-0.5">Terminal screenshot — will be analysed on send</div>
+      </div>
+      <button onclick="clearImageAttachment()" class="text-slate-400 hover:text-slate-700 text-xl leading-none ml-1 shrink-0">&times;</button>
+    </div>
+
+    <div class="flex items-end gap-2.5">
+      <!-- Image attach button -->
+      <button onclick="document.getElementById('imgInput').click()"
+        title="Attach terminal screenshot"
+        class="shrink-0 w-9 h-9 rounded-xl border border-slate-200 flex items-center justify-center text-slate-400 hover:text-blue-600 hover:border-blue-300 hover:bg-blue-50 transition-all mb-0.5">
+        <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+        </svg>
+      </button>
+      <input id="imgInput" type="file" accept="image/*" class="hidden" onchange="attachImage(this.files[0])"/>
+
+      <textarea id="input" rows="1"
+        placeholder="Ask anything about the fleet — paste an error code, describe an incident, or attach a terminal screenshot…"
+        class="flex-1 bg-slate-50 border border-slate-200 text-slate-800 placeholder-slate-400 rounded-xl px-4 py-2.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-400 transition-all"
+        style="max-height:140px;overflow-y:auto;font-size:0.9375rem"
+        onkeydown="if((event.metaKey||event.ctrlKey)&&event.key==='Enter'){send();return false}"
+        oninput="autoResize(this)"></textarea>
+
+      <button id="sendBtn" onclick="send()"
+        class="shrink-0 w-9 h-9 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 flex items-center justify-center text-white transition-all mb-0.5 disabled:opacity-40 disabled:cursor-not-allowed shadow-sm shadow-blue-200"
+        title="Send (⌘↵)">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path d="M12 19V5m-7 7l7-7 7 7"/>
+        </svg>
+      </button>
+    </div>
+    <div class="text-xs text-slate-400 mt-2 text-center">⌘↵ to send &nbsp;·&nbsp; drag &amp; drop any terminal screenshot to analyse</div>
+  </div>
+</div>
+
+</div><!-- #root -->
+
+<!-- ══════════════════════════════════════════════════════
+     IMAGE UPLOAD MODAL
+══════════════════════════════════════════════════════ -->
+<div id="imgModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+  onclick="if(event.target===this)closeImageModal()">
+  <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl border border-slate-200">
+
+    <div class="flex items-start justify-between px-6 py-5 border-b border-slate-100">
+      <div>
+        <div class="text-base font-bold text-slate-900">Analyse Terminal Screenshot</div>
+        <div class="text-sm text-slate-500 mt-0.5">Drop a photo of a POS terminal or soundbox showing an error</div>
+      </div>
+      <button onclick="closeImageModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none mt-0.5 ml-4">&times;</button>
+    </div>
+
+    <div class="p-6 space-y-4">
+      <div id="modalDropZone"
+        class="img-drop-zone flex flex-col items-center justify-center py-12 cursor-pointer rounded-xl text-center"
+        onclick="document.getElementById('modalImgInput').click()"
+        ondragover="event.preventDefault();this.classList.add('drag-over')"
+        ondragleave="this.classList.remove('drag-over')"
+        ondrop="event.preventDefault();this.classList.remove('drag-over');attachModalImage(event.dataTransfer.files[0])">
+        <svg class="w-12 h-12 text-slate-300 mb-3" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+          <path d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+          <circle cx="12" cy="13" r="3"/>
+        </svg>
+        <div class="text-sm font-semibold text-slate-600">Click or drop image here</div>
+        <div class="text-xs text-slate-400 mt-1">PNG, JPG, WEBP · max 10 MB</div>
+      </div>
+
+      <div id="modalImgPreview" class="hidden rounded-xl overflow-hidden border border-slate-200 max-h-52 flex items-center justify-center bg-slate-50">
+        <img id="modalImgThumb" class="max-h-52 object-contain w-full"/>
+      </div>
+
+      <input id="modalImgInput" type="file" accept="image/*" class="hidden" onchange="attachModalImage(this.files[0])"/>
+
+      <div>
+        <label class="text-sm font-semibold text-slate-700 mb-1.5 block">Additional context <span class="font-normal text-slate-400">(optional)</span></label>
+        <input id="modalNote" type="text"
+          placeholder="e.g. Started failing around 2 pm, affects one merchant"
+          class="w-full bg-slate-50 border border-slate-200 text-slate-800 placeholder-slate-400 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-400 transition-all"/>
+      </div>
+
+      <button id="modalSendBtn" onclick="sendModalImage()" disabled
+        class="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold text-sm rounded-xl py-3 transition-all shadow-sm shadow-blue-200">
+        Diagnose Terminal Error
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── State ────────────────────────────────────────────────────────────────────
+// API base: when this page is SERVED by the backend (e.g. http://server:8000/ops)
+// use the same origin — no CORS, no hardcoded host, works in any deploy. When the
+// file is opened directly from disk (file://), fall back to a local dev backend.
+// Override anytime with ?api=https://host:port or window.DUXIQ_API.
+const API = (window.DUXIQ_API)
+  || (new URLSearchParams(location.search).get('api'))
+  || (location.protocol === 'file:' ? 'http://localhost:8000' : location.origin);
+const S = { sessionId: null, busy: false, attachedFile: null, modalFile: null };
+
+// ─── Chart rendering ──────────────────────────────────────────────────────────
+let _chartSeq = 0;
+const _CHART_COLORS = [
+  '#3b82f6','#10b981','#ef4444','#f59e0b',
+  '#8b5cf6','#ec4899','#06b6d4','#84cc16',
+];
+
+/**
+ * Scan a rendered message body for [[CHART:ch_xxxxxxxx]] markers,
+ * replace them with card containers, and fetch+render each chart.
+ */
+function processChartMarkers(body) {
+  if (!body) return;
+  let html = body.innerHTML;
+
+  // marked wraps lone paragraphs: <p>[[CHART:ch_xxx]]</p>
+  const ids = [];
+  html = html.replace(
+    /<p>\s*\[\[CHART:(ch_[a-f0-9]{8})\]\]\s*<\/p>/gi,
+    (_, cid) => { ids.push(cid); return `<div class="ops-chart-slot" data-cid="${cid}"></div>`; }
+  );
+  // also catch any inline markers not wrapped in <p>
+  html = html.replace(
+    /\[\[CHART:(ch_[a-f0-9]{8})\]\]/gi,
+    (_, cid) => {
+      if (!ids.includes(cid)) ids.push(cid);
+      return `<div class="ops-chart-slot" data-cid="${cid}"></div>`;
+    }
+  );
+
+  if (!ids.length) return;
+  body.innerHTML = html;
+
+  body.querySelectorAll('.ops-chart-slot[data-cid]').forEach(el => {
+    _fetchAndRenderChart(el, el.getAttribute('data-cid'));
+  });
+}
+
+async function _fetchAndRenderChart(container, chartId) {
+  try {
+    const r = await fetch(`${API}/api/v1/ops/chart/${chartId}`);
+    if (!r.ok) { container.innerHTML = `<div class="text-xs text-slate-400 p-2">Chart unavailable (${chartId})</div>`; return; }
+    const d = await r.json();
+    if (!d.ok || !d.spec) return;
+    _renderChartInEl(container, d.spec);
+    scrollDown();
+  } catch(e) {
+    console.warn('Chart render failed:', chartId, e);
+  }
+}
+
+function _renderChartInEl(container, spec) {
+  const cid    = 'cv' + (++_chartSeq);
+  const type   = spec.chart_type || 'line';
+  const height = type === 'bar' ? 190 : 210;
+  const title  = spec.title || '';
+  const stacked = !!spec.stacked;
+
+  container.innerHTML = `
+    <div class="ops-chart-card">
+      ${title ? `<div class="ops-chart-title">${esc(title)}</div>` : ''}
+      <div class="ops-chart-body" style="height:${height}px">
+        <canvas id="${cid}"></canvas>
+      </div>
+    </div>`;
+
+  const canvas = document.getElementById(cid);
+  if (!canvas || typeof Chart === 'undefined') return;
+
+  const chartType = type === 'area' ? 'line' : type;
+
+  const datasets = (spec.datasets || []).map((ds, i) => {
+    const c     = ds.color || _CHART_COLORS[i % _CHART_COLORS.length];
+    const isArea = type === 'area' || !!ds.fill;
+    return {
+      label:           ds.label || '',
+      data:            ds.data  || [],
+      borderColor:     c,
+      backgroundColor: chartType === 'bar' ? c + 'cc' : (isArea ? c + '1a' : c + '10'),
+      borderWidth:     chartType === 'bar' ? 0 : 2,
+      fill:            isArea ? 'origin' : false,
+      tension:         0.35,
+      pointRadius:     (ds.data || []).length > 45 ? 0 : 2.5,
+      pointHoverRadius: 5,
+      borderRadius:    chartType === 'bar' ? 4 : undefined,
+    };
+  });
+
+  new Chart(canvas, {
+    type: chartType,
+    data: { labels: spec.labels || [], datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 450 },
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          display: datasets.length > 1,
+          position: 'top',
+          labels: {
+            font: { size: 11, family: 'Inter, sans-serif' },
+            usePointStyle: true,
+            padding: 14,
+            boxWidth: 8,
+            color: '#475569',
+          },
+        },
+        tooltip: {
+          backgroundColor: '#1e293b',
+          titleFont: { size: 11, family: 'Inter, sans-serif' },
+          bodyFont:  { size: 11, family: 'Inter, sans-serif' },
+          padding: 10,
+          cornerRadius: 8,
+          callbacks: {
+            label: ctx => {
+              const v = ctx.parsed.y;
+              const pct = (spec.y_axis_label || '').includes('%');
+              const num = v == null ? 'N/A'
+                : pct ? v.toFixed(1) + '%'
+                : Math.abs(v) >= 1e6 ? (v/1e6).toFixed(2) + ' M'
+                : Math.abs(v) >= 1e5 ? '₹' + (v/1e5).toFixed(1) + ' L'
+                : v.toLocaleString('en-IN');
+              return `  ${ctx.dataset.label}: ${num}`;
+            },
+          },
+        },
+      },
+      scales: {
+        x: {
+          stacked,
+          grid:  { color: '#f1f5f9', drawBorder: false },
+          border: { display: false },
+          ticks: {
+            font:  { size: 10, family: 'Inter, sans-serif' },
+            color: '#94a3b8',
+            maxTicksLimit: 14,
+            maxRotation: 0,
+          },
+        },
+        y: {
+          stacked,
+          grid:  { color: '#f1f5f9', drawBorder: false },
+          border: { display: false },
+          ticks: {
+            font:  { size: 10, family: 'Inter, sans-serif' },
+            color: '#94a3b8',
+            callback: v => {
+              const pct = (spec.y_axis_label || '').includes('%');
+              if (pct) return v + '%';
+              if (Math.abs(v) >= 1e6) return (v/1e6).toFixed(1) + 'M';
+              if (Math.abs(v) >= 1e3) return (v/1e3).toFixed(0) + 'K';
+              return v;
+            },
+          },
+          ...(spec.y_min != null ? { min: spec.y_min } : {}),
+          ...(spec.y_max != null ? { max: spec.y_max } : {}),
+          title: spec.y_axis_label
+            ? { display: true, text: spec.y_axis_label,
+                font: { size: 10, family: 'Inter, sans-serif' }, color: '#94a3b8' }
+            : undefined,
+        },
+      },
+    },
+  });
+}
+
+// ─── Boot ─────────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  marked.setOptions({ breaks: true, gfm: true });
+  loadKpis();
+  addWelcome();
+});
+
+// ─── KPI Bar ──────────────────────────────────────────────────────────────────
+async function loadKpis() {
+  try {
+    const [r, ra] = await Promise.all([
+      fetch(`${API}/api/v1/ops/overview?days=7`),
+      fetch(`${API}/api/v1/ops/alerts?active_only=true&days=7`),
+    ]);
+    const d  = await r.json();
+    const da = await ra.json();
+    // Alerts KPI
+    try {
+      const tot = da.row_count ?? 0;
+      const crit = da.critical_count ?? 0;
+      const alertEl = document.getElementById('kpi-alerts');
+      alertEl.textContent = tot;
+      alertEl.className = 'text-2xl font-extrabold ' + (crit > 0 ? 'text-red-600' : tot > 0 ? 'text-amber-600' : 'text-emerald-600');
+      document.getElementById('kpi-alerts-sub').textContent = crit > 0 ? `${crit} CRITICAL` : 'active';
+    } catch {}
+
+    const fmt   = n => n == null ? '—' : Number(n).toLocaleString('en-IN');
+    const fmtCr = n => {
+      if (n == null) return '—';
+      if (n >= 1e7) return '₹' + (n/1e7).toFixed(1) + ' Cr';
+      if (n >= 1e5) return '₹' + (n/1e5).toFixed(1) + ' L';
+      return '₹' + fmt(n);
+    };
+    const s  = d.summary || d;   // API wraps in .summary
+    const sr = s.success_rate_pct;
+    const srEl = document.getElementById('kpi-sr');
+    srEl.textContent = sr == null ? '—' : sr.toFixed(1) + '%';
+    srEl.className = 'text-2xl font-extrabold ' +
+      (sr >= 95 ? 'text-emerald-600' : sr >= 85 ? 'text-amber-600' : 'text-red-600');
+    document.getElementById('kpi-gmv').textContent     = fmtCr(s.total_gmv ?? s.total_amount);
+    document.getElementById('kpi-pending').textContent = fmtCr(s.pending_settlement ?? s.pending_settlement_amount);
+    document.getElementById('kpi-offline').textContent = fmt(s.offline_terminals ?? s.offline_terminal_count);
+    document.getElementById('kpi-txns').textContent    = fmt(s.total_attempts ?? s.total_transactions);
+  } catch(e) { console.warn('KPI load failed', e); }
+}
+
+// ─── Welcome ──────────────────────────────────────────────────────────────────
+function addWelcome() {
+  addAiMsg(
+    `**Bank Ops Command Center ready.**\n\nI have full visibility into the fleet — terminals, merchants, decline codes, settlements, and device health. I can do RCA on any issue in seconds.\n\nTry a question, click a shortcut in the sidebar, or **attach a terminal screenshot** to diagnose an error on the spot.`,
+    [],
+    [
+      "What's wrong in the fleet right now?",
+      "Show me the top failing terminals",
+      "Any critical decline codes today?",
+      "Which merchants have pending settlements over ₹1L?",
+    ]
+  );
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function scrollDown() { requestAnimationFrame(() => { chat.scrollTop = chat.scrollHeight; }); }
+const chat = document.getElementById('chat');
+
+// ─── Render: user message ─────────────────────────────────────────────────────
+function addUserMsg(text, imgUrl) {
+  const div = document.createElement('div');
+  div.className = 'flex justify-end gap-2';
+  div.innerHTML = `
+    <div class="max-w-[75%] space-y-2">
+      ${imgUrl ? `
+        <div class="rounded-2xl overflow-hidden border border-slate-200 max-w-[240px] ml-auto shadow-sm">
+          <img src="${imgUrl}" class="w-full object-cover" style="max-height:180px"/>
+        </div>` : ''}
+      ${text ? `
+        <div class="msg-user px-4 py-3 text-[15px] text-white leading-relaxed">${esc(text)}</div>` : ''}
+    </div>`;
+  chat.appendChild(div);
+  scrollDown();
+}
+
+// ─── Render: AI message ───────────────────────────────────────────────────────
+function addAiMsg(mdText, sources, followUps, isStreaming) {
+  const id = 'msg-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+  const div = document.createElement('div');
+  div.id = id;
+  div.className = 'flex gap-3';
+  div.innerHTML = `
+    <div class="w-7 h-7 rounded-full bg-blue-100 border border-blue-200 flex items-center justify-center shrink-0 mt-0.5">
+      <svg class="w-3.5 h-3.5 text-blue-600" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+    </div>
+    <div class="flex-1 min-w-0 space-y-2.5">
+      <div class="msg-ai px-5 py-4 text-[15px] text-slate-800 leading-relaxed">
+        <div class="md body-text ${isStreaming ? 'cursor' : ''}">${marked.parse(mdText || '')}</div>
+        ${sources && sources.length
+          ? `<div class="flex flex-wrap gap-1.5 mt-3 pt-3 border-t border-slate-100">${sources.map(s => `<span class="tool-pill">⚙ ${esc(s)}</span>`).join('')}</div>`
+          : ''}
+      </div>
+      ${followUps && followUps.length ? renderChipsInline(followUps) : ''}
+    </div>`;
+  chat.appendChild(div);
+  scrollDown();
+  return id;
+}
+
+// ─── Render: follow-up chips ──────────────────────────────────────────────────
+function renderChipsInline(chips) {
+  return `<div class="flex flex-wrap gap-2">${chips.map(c => `
+    <button class="chip text-sm text-slate-600 border border-slate-200 bg-white rounded-full px-4 py-1.5 hover:text-white shadow-sm"
+      onclick="quickAsk(${JSON.stringify(c)})">${esc(c)}</button>`).join('')}</div>`;
+}
+
+// ─── Update streaming AI message ──────────────────────────────────────────────
+function updateAiMsg(id, mdText, sources, followUps, streaming) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const body = el.querySelector('.body-text');
+  if (body) {
+    body.className = `md body-text ${streaming ? 'cursor' : ''}`;
+    body.innerHTML = marked.parse(mdText || '');
+    // Render any [[CHART:ch_xxx]] markers after text is finalised (not while streaming)
+    if (!streaming) processChartMarkers(body);
+  }
+  if (sources && sources.length) {
+    const msgAi = el.querySelector('.msg-ai');
+    // Only add static source pills if finaliseToolPills didn't already move them in
+    if (msgAi && !msgAi.querySelector('.tool-pill') && !msgAi.querySelector('.tool-row')) {
+      msgAi.insertAdjacentHTML('beforeend',
+        `<div class="flex flex-wrap gap-1.5 mt-3 pt-3 border-t border-slate-100">${sources.map(s => `<span class="tool-pill">⚙ ${esc(s)}</span>`).join('')}</div>`);
+    }
+  }
+  if (followUps && followUps.length) {
+    const col = el.querySelector('.flex-1');
+    if (col && !col.querySelector('.chip')) {
+      col.insertAdjacentHTML('beforeend', renderChipsInline(followUps));
+    }
+  }
+  scrollDown();
+}
+
+// ─── Running tool pill ────────────────────────────────────────────────────────
+function addToolEvent(msgId, toolName) {
+  const el = document.getElementById(msgId);
+  if (!el) return;
+  let row = el.querySelector('.tool-row');
+  if (!row) {
+    el.querySelector('.msg-ai').insertAdjacentHTML('beforebegin',
+      '<div class="tool-row flex flex-wrap gap-1.5 px-1"></div>');
+    row = el.querySelector('.tool-row');
+  }
+  if (!row.querySelector(`[data-tool="${CSS.escape(toolName)}"]`)) {
+    const pill = document.createElement('span');
+    pill.className = 'tool-pill running';
+    pill.dataset.tool = toolName;
+    pill.innerHTML = `<svg class="w-3 h-3 animate-spin" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg> ${esc(toolName)}`;
+    row.appendChild(pill);
+  }
+}
+
+function finaliseToolPills(msgId) {
+  const el = document.getElementById(msgId);
+  if (!el) return;
+  const row = el.querySelector('.tool-row');
+  if (!row) return;
+  // Transition spinning → green checkmark
+  row.querySelectorAll('.tool-pill.running').forEach(p => {
+    p.classList.remove('running');
+    p.innerHTML = `<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg> ${esc(p.dataset.tool)}`;
+  });
+  // Move the row inside the bubble (at the bottom, after the body text)
+  const msgAi = el.querySelector('.msg-ai');
+  if (msgAi && row.parentElement !== msgAi) {
+    row.classList.add('mt-3', 'pt-3', 'border-t', 'border-slate-100');
+    msgAi.appendChild(row);
+  }
+}
+
+// ─── Error message ────────────────────────────────────────────────────────────
+function addErrorMsg(text) {
+  const div = document.createElement('div');
+  div.className = 'flex gap-3';
+  div.innerHTML = `
+    <div class="w-7 h-7 rounded-full bg-red-100 border border-red-200 flex items-center justify-center shrink-0 mt-0.5">
+      <svg class="w-3.5 h-3.5 text-red-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"/></svg>
+    </div>
+    <div class="msg-ai border-red-200 bg-red-50 px-5 py-4 text-[15px] text-red-700 flex-1">${esc(text)}</div>`;
+  chat.appendChild(div);
+  scrollDown();
+}
+
+// ─── Image RCA card ───────────────────────────────────────────────────────────
+function addImageRcaCard(extracted, confidence, answer, sources, followUps, imgUrl) {
+  const conf    = confidence || 'unknown';
+  const confCls = conf === 'high' ? 'badge-ok' : conf === 'medium' ? 'badge-warn' : 'badge-crit';
+
+  const ex = extracted || {};
+
+  // Group fields into sections for a clean layout
+  const sections = [
+    {
+      title: 'Error',
+      rows: [
+        ['Response Code',  ex.response_code],
+        ['Error Message',  ex.error_message],
+        ['Screen Context', ex.screen_context],
+        ['Approval Code',  ex.approval_code],
+      ]
+    },
+    {
+      title: 'Transaction',
+      rows: [
+        ['Date',          ex.transaction_date],
+        ['Time',          ex.transaction_time],
+        ['Amount',        ex.amount ? `${ex.currency || 'INR'} ${ex.amount}` : null],
+        ['Type',          ex.transaction_type],
+        ['RRN',           ex.rrn],
+        ['STAN',          ex.stan],
+        ['Invoice #',     ex.invoice_number],
+        ['Batch #',       ex.batch_number],
+      ]
+    },
+    {
+      title: 'Card',
+      rows: [
+        ['Card Last 4',   ex.card_last4],
+        ['Card Network',  ex.card_type],
+        ['Bank',          ex.bank_name],
+      ]
+    },
+    {
+      title: 'Device',
+      rows: [
+        ['Terminal ID',   ex.terminal_id],
+        ['Merchant ID',   ex.merchant_id],
+        ['Merchant',      ex.merchant_name],
+        ['Device Type',   ex.device_type],
+        ['Serial',        ex.device_serial],
+        ['App Version',   ex.app_version],
+        ['Network',       ex.network_status],
+        ['Battery',       ex.battery_level],
+      ]
+    },
+  ];
+
+  // Only render sections that have at least one non-null value
+  const sectionHtml = sections.map(sec => {
+    const populated = sec.rows.filter(([, v]) => v != null && v !== '' && v !== 'UNKNOWN' && v !== 'null');
+    if (!populated.length) return '';
+    const rowsHtml = populated.map(([label, val]) => `
+      <div class="flex items-start justify-between py-1.5 border-b border-slate-100 last:border-0 gap-3">
+        <span class="text-xs text-slate-400 uppercase tracking-wider font-semibold shrink-0">${esc(label)}</span>
+        <span class="text-xs font-mono font-semibold text-slate-800 text-right break-all">${esc(String(val))}</span>
+      </div>`).join('');
+    return `
+      <div>
+        <div class="text-[10px] text-slate-400 uppercase tracking-widest font-bold mb-1 mt-2 first:mt-0">${esc(sec.title)}</div>
+        ${rowsHtml}
+      </div>`;
+  }).join('');
+
+  const hasFields = sections.some(s => s.rows.some(([, v]) => v != null && v !== '' && v !== 'UNKNOWN' && v !== 'null'));
+
+  const div = document.createElement('div');
+  div.className = 'flex gap-3';
+  div.innerHTML = `
+    <div class="w-7 h-7 rounded-full bg-blue-100 border border-blue-200 flex items-center justify-center shrink-0 mt-0.5">
+      <svg class="w-3.5 h-3.5 text-blue-600" fill="currentColor" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+    </div>
+    <div class="flex-1 min-w-0 space-y-3">
+      <!-- Extraction card -->
+      <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+        <div class="flex items-stretch">
+          ${imgUrl ? `
+            <div class="w-32 shrink-0 bg-slate-50 border-r border-slate-100 flex items-center justify-center p-1">
+              <img src="${imgUrl}" class="w-full object-contain rounded-lg" style="max-height:220px"/>
+            </div>` : ''}
+          <div class="flex-1 p-4 min-w-0 overflow-hidden">
+            <div class="flex items-center gap-2 mb-3">
+              <span class="text-sm font-bold text-slate-800">🖥 Terminal screenshot analysed</span>
+              <span class="incident-badge ${confCls}">${conf} confidence</span>
+            </div>
+            ${hasFields ? sectionHtml : '<div class="text-sm text-slate-400">No fields could be extracted — see RCA below.</div>'}
+            ${ex.all_visible_text ? `
+              <div class="mt-3 pt-2 border-t border-slate-100">
+                <div class="text-[10px] text-slate-400 uppercase tracking-widest font-bold mb-1">Other visible text</div>
+                <div class="text-xs text-slate-500 leading-relaxed">${esc(ex.all_visible_text.slice(0, 300))}</div>
+              </div>` : ''}
+          </div>
+        </div>
+      </div>
+      <!-- RCA answer -->
+      <div class="msg-ai px-5 py-4 text-[15px] text-slate-800 leading-relaxed">
+        <div class="md">${marked.parse(answer || 'No diagnosis available.')}</div>
+        ${sources && sources.length
+          ? `<div class="flex flex-wrap gap-1.5 mt-3 pt-3 border-t border-slate-100">${sources.map(s => `<span class="tool-pill">⚙ ${esc(s)}</span>`).join('')}</div>`
+          : ''}
+      </div>
+      ${followUps && followUps.length ? renderChipsInline(followUps) : ''}
+    </div>`;
+  chat.appendChild(div);
+  scrollDown();
+}
+
+// ─── Send (text or image) ─────────────────────────────────────────────────────
+async function send() {
+  const inputEl = document.getElementById('input');
+  const text    = inputEl.value.trim();
+  const file    = S.attachedFile;
+  if (!text && !file) return;
+  if (S.busy) return;
+
+  inputEl.value = '';
+  inputEl.style.height = '';
+  clearImageAttachment();
+  setBusy(true);
+
+  // ── Image path ──
+  if (file) {
+    const previewUrl = URL.createObjectURL(file);
+    addUserMsg(text || null, previewUrl);
+    const thinking = addAiMsg('Analysing terminal screenshot…', [], [], true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      if (text) fd.append('note', text);
+      if (S.sessionId) fd.append('session_id', S.sessionId);
+      const r = await fetch(`${API}/api/v1/ops/diagnose-image`, { method:'POST', body: fd });
+      const d = await r.json();
+      document.getElementById(thinking)?.remove();
+      if (d.ok) {
+        S.sessionId = d.session_id;
+        document.getElementById('sessionId').textContent = d.session_id?.slice(0,20) + '…' || 'none';
+        addImageRcaCard(d.extracted, d.confidence, d.answer, d.sources, d.follow_ups, previewUrl);
+      } else {
+        addErrorMsg(d.error || 'Image analysis failed.');
+      }
+    } catch(e) { addErrorMsg('Network error: ' + e.message); }
+    setBusy(false);
+    return;
+  }
+
+  // ── Text / SSE path ──
+  addUserMsg(text);
+  const msgId = addAiMsg('', [], [], true);
+  let answer = '', sources = [], followUps = [];
+
+  try {
+    const resp = await fetch(`${API}/api/v1/ops/ask/stream`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: text, session_id: S.sessionId }),
+    });
+    const reader = resp.body.getReader();
+    const dec    = new TextDecoder();
+    let   buf    = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const parts = buf.split('\n\n');
+      buf = parts.pop();
+      for (const part of parts) {
+        if (!part.startsWith('data:')) continue;
+        let ev;
+        try { ev = JSON.parse(part.slice(5).trim()); } catch { continue; }
+        if (ev.type === 'tool') {
+          addToolEvent(msgId, ev.name || ev.tool);
+        } else if (ev.type === 'answer') {
+          answer    = ev.text || '';
+          followUps = ev.follow_ups || [];
+          finaliseToolPills(msgId);
+          updateAiMsg(msgId, answer, [], [], true);
+        } else if (ev.type === 'done') {
+          S.sessionId = ev.session_id || S.sessionId;
+          document.getElementById('sessionId').textContent =
+            S.sessionId ? S.sessionId.slice(0,20) + '…' : 'none';
+          sources = ev.tool_log?.map(t => t.tool) || [];
+          updateAiMsg(msgId, answer, sources, followUps, false);
+        } else if (ev.type === 'error') {
+          finaliseToolPills(msgId);
+          updateAiMsg(msgId, '⚠ ' + (ev.message || 'Unknown error'), [], [], false);
+        }
+      }
+    }
+  } catch(e) {
+    finaliseToolPills(msgId);
+    updateAiMsg(msgId, '⚠ Network error: ' + e.message, [], [], false);
+  }
+  setBusy(false);
+}
+
+// ─── Shortcuts ────────────────────────────────────────────────────────────────
+function quickAsk(text) {
+  document.getElementById('input').value = text;
+  send();
+}
+
+// ─── Image attach (input bar) ─────────────────────────────────────────────────
+function attachImage(file) {
+  if (!file) return;
+  S.attachedFile = file;
+  const url = URL.createObjectURL(file);
+  document.getElementById('imgPreviewThumb').src = url;
+  document.getElementById('imgPreviewName').textContent = file.name;
+  const strip = document.getElementById('imgPreviewStrip');
+  strip.classList.remove('hidden');
+  strip.classList.add('flex');
+}
+
+function clearImageAttachment() {
+  S.attachedFile = null;
+  const strip = document.getElementById('imgPreviewStrip');
+  strip.classList.add('hidden');
+  strip.classList.remove('flex');
+  document.getElementById('imgInput').value = '';
+}
+
+// ─── Modal ────────────────────────────────────────────────────────────────────
+function openImageUpload()  { document.getElementById('imgModal').classList.remove('hidden'); }
+function closeImageModal()  {
+  document.getElementById('imgModal').classList.add('hidden');
+  S.modalFile = null;
+  document.getElementById('modalImgPreview').classList.add('hidden');
+  document.getElementById('modalDropZone').classList.remove('hidden');
+  document.getElementById('modalNote').value = '';
+  document.getElementById('modalSendBtn').disabled = true;
+  document.getElementById('modalImgInput').value = '';
+}
+
+function attachModalImage(file) {
+  if (!file) return;
+  S.modalFile = file;
+  document.getElementById('modalImgThumb').src = URL.createObjectURL(file);
+  document.getElementById('modalImgPreview').classList.remove('hidden');
+  document.getElementById('modalDropZone').classList.add('hidden');
+  document.getElementById('modalSendBtn').disabled = false;
+}
+
+async function sendModalImage() {
+  const file = S.modalFile;
+  if (!file) return;
+  const note = document.getElementById('modalNote').value.trim();
+  closeImageModal();
+  setBusy(true);
+  const previewUrl = URL.createObjectURL(file);
+  addUserMsg(note || null, previewUrl);
+  const thinking = addAiMsg('Analysing terminal screenshot…', [], [], true);
+  try {
+    const fd = new FormData();
+    fd.append('file', file);
+    if (note) fd.append('note', note);
+    if (S.sessionId) fd.append('session_id', S.sessionId);
+    const r = await fetch(`${API}/api/v1/ops/diagnose-image`, { method:'POST', body: fd });
+    const d = await r.json();
+    document.getElementById(thinking)?.remove();
+    if (d.ok) {
+      S.sessionId = d.session_id;
+      document.getElementById('sessionId').textContent = d.session_id?.slice(0,20) + '…' || 'none';
+      addImageRcaCard(d.extracted, d.confidence, d.answer, d.sources, d.follow_ups, previewUrl);
+    } else {
+      addErrorMsg(d.error || 'Image analysis failed.');
+    }
+  } catch(e) { addErrorMsg('Network error: ' + e.message); }
+  setBusy(false);
+}
+
+// ─── Utils ────────────────────────────────────────────────────────────────────
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+}
+
+function setBusy(v) {
+  S.busy = v;
+  document.getElementById('sendBtn').disabled = v;
+  document.getElementById('input').placeholder = v
+    ? 'Thinking…'
+    : 'Ask anything about the fleet — paste an error code, describe an incident, or attach a terminal screenshot…';
+}
+
+function newSession() {
+  S.sessionId = null;
+  document.getElementById('sessionId').textContent = 'none';
+  chat.innerHTML = '';
+  addWelcome();
+}
+
+// Global drag-drop anywhere on the window
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => {
+  e.preventDefault();
+  const file = e.dataTransfer?.files?.[0];
+  if (file && file.type.startsWith('image/')) attachImage(file);
+});
+</script>
+</body>
+</html>

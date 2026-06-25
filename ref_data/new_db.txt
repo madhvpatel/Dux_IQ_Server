@@ -1,0 +1,466 @@
+duxiq_local-# \dt
+                    List of relations
+ Schema |             Name             | Type  |  Owner   
+--------+------------------------------+-------+----------
+ public | chat_messages                | table | postgres
+ public | chat_sessions                | table | postgres
+ public | dsn_master                   | table | postgres
+ public | mid_master                   | table | postgres
+ public | pos_transaction_details      | table | postgres
+ public | response_code_error_details  | table | postgres
+ public | settlement_charges           | table | postgres
+ public | settlement_details           | table | postgres
+ public | soundbox_disconnectivity_log | table | postgres
+ public | soundbox_health_log          | table | postgres
+ public | tid_dsn_mapping              | table | postgres
+ public | tid_features_master          | table | postgres
+ public | tid_master                   | table | postgres
+ public | transaction_trends           | table | postgres
+(14 rows)
+
+
+
+duxiq_local-# \d chat_messages;
+                                                 Table "public.chat_messages"
+       Column        |            Type             | Collation | Nullable |                      Default                      
+---------------------+-----------------------------+-----------+----------+---------------------------------------------------
+ message_id          | integer                     |           | not null | nextval('chat_messages_message_id_seq'::regclass)
+ chat_id             | integer                     |           | not null | 
+ sender              | character varying(10)       |           | not null | 
+ request             | text                        |           |          | 
+ response            | text                        |           |          | 
+ recommend_questions | text                        |           |          | 
+ created_at          | timestamp without time zone |           |          | CURRENT_TIMESTAMP
+Indexes:
+    "chat_messages_pkey" PRIMARY KEY, btree (message_id)
+    "idx_chat_messages_chat_id" btree (chat_id)
+Foreign-key constraints:
+    "chat_messages_chat_id_fkey" FOREIGN KEY (chat_id) REFERENCES chat_sessions(chat_id) ON DELETE CASCADE
+
+duxiq_lo
+
+
+duxiq_local-# \d chat_sessions;
+                                            Table "public.chat_sessions"
+    Column    |            Type             | Collation | Nullable |                    Default                     
+--------------+-----------------------------+-----------+----------+------------------------------------------------
+ chat_id      | integer                     |           | not null | nextval('chat_sessions_chat_id_seq'::regclass)
+ source       | text                        |           |          | 
+ event_source | text                        |           |          | 
+ terminal_id  | character varying(50)       |           |          | 
+ merchant_id  | character varying(100)      |           |          | 
+ ticket_id    | character varying(100)      |           |          | NULL::character varying
+ rating       | smallint                    |           |          | 
+ created_at   | timestamp without time zone |           |          | CURRENT_TIMESTAMP
+Indexes:
+    "chat_sessions_pkey" PRIMARY KEY, btree (chat_id)
+    "idx_chat_sessions_tid_mid" btree (terminal_id, merchant_id)
+Referenced by:
+    TABLE "chat_messages" CONSTRAINT "chat_messages_chat_id_fkey" FOREIGN KEY (chat_id) REFERENCES chat_sessions(chat_id) ON DELETE CASCADE
+
+duxiq_local-# 
+
+
+duxiq_local-# \d dsn_master;
+                                             Table "public.dsn_master"
+        Column        |            Type             | Collation | Nullable |                Default                 
+----------------------+-----------------------------+-----------+----------+----------------------------------------
+ id                   | integer                     |           | not null | nextval('dsn_master_id_seq'::regclass)
+ device_serial_number | character varying           |           | not null | 
+ device_type          | character varying           |           |          | 
+ device_model_type    | text                        |           |          | 
+ device_status        | boolean                     |           |          | 
+ created_by           | text                        |           |          | 
+ created_date         | timestamp without time zone |           |          | CURRENT_TIMESTAMP
+ modified_by          | text                        |           |          | 
+ modified_date        | timestamp without time zone |           |          | CURRENT_TIMESTAMP
+Indexes:
+    "dsn_master_pkey" PRIMARY KEY, btree (device_serial_number)
+
+duxiq_local-# 
+
+
+             Column              |            Type             | Collation | Nullable |                Default                 
+---------------------------------+-----------------------------+-----------+----------+----------------------------------------
+ id                              | bigint                      |           | not null | nextval('mid_master_id_seq'::regclass)
+ merchant_id                     | character varying(20)       |           | not null | 
+ merchant_name                   | character varying           |           |          | 
+ merchant_dba_name               | character varying           |           |          | 
+ merchant_category_code          | numeric                     |           |          | 
+ merchant_category_code_descr    | character varying           |           |          | 
+ email_id                        | character varying           |           |          | 
+ mobile_number                   | character varying           |           |          | 
+ merchant_status                 | character varying           |           |          | 
+ merchant_legal_name             | character varying           |           |          | 
+ merchant_contact_name           | character varying           |           |          | 
+ one_time_limit                  | numeric                     |           |          | 
+ monthly_limit                   | numeric                     |           |          | 
+ daily_limit                     | numeric                     |           |          | 
+ establishment_date              | date                        |           |          | 
+ business_type                   | character varying           |           |          | 
+ sales_person_name               | character varying           |           |          | 
+ sales_person_email_id           | character varying           |           |          | 
+ sales_person_contact_number     | character varying           |           |          | 
+ gst_number                      | character varying           |           |          | 
+ permanent_account_number        | character varying           |           |          | 
+ contact_person_name             | character varying           |           |          | 
+ website_url                     | character varying           |           |          | 
+ ifsc                            | character varying           |           |          | 
+ bank_name                       | character varying           |           |          | 
+ account_holder_name             | character varying           |           |          | 
+ account_type                    | character varying           |           |          | 
+ bank_account_number             | character varying           |           |          | 
+ authorised_signer_name          | character varying           |           |          | 
+ authorised_signer_date_of_birth | character varying           |           |          | 
+ created_by                      | character varying           |           |          | 
+ created_date                    | timestamp without time zone |           |          | CURRENT_TIMESTAMP
+Indexes:
+    "mid_master_pkey" PRIMARY KEY, btree (id)
+    "mid_master_merchant_id_key" UNIQUE CONSTRAINT, btree (merchant_id)
+
+duxiq_local-# 
+
+
+duxiq_local=# \d pos_transaction_details;
+                            Table "public.pos_transaction_details"
+            Column             |            Type             | Collation | Nullable | Default 
+-------------------------------+-----------------------------+-----------+----------+---------
+ terminal_id                   | character varying           |           |          | 
+ merchant_id                   | character varying           |           |          | 
+ card_number                   | character varying           |           |          | 
+ sale_amount                   | numeric(12,2)               |           |          | 
+ tip_amount                    | numeric                     |           |          | 
+ amount                        | numeric(12,2)               |           |          | 
+ retrieval_reference_number    | character varying           |           |          | 
+ response_code                 | character varying           |           |          | 
+ response_description          | character varying           |           |          | 
+ transaction_date              | timestamp without time zone |           |          | 
+ message_type_indicator        | character varying           |           |          | 
+ transaction_type              | character varying           |           |          | 
+ batch_number                  | character varying           |           |          | 
+ pos_entry_mode                | character varying           |           |          | 
+ emi_rrn                       | character varying           |           |          | 
+ emi_transaction_status        | character varying           |           |          | 
+ emi_transaction_reference_num | character varying           |           |          | 
+ emi_tenure                    | character varying           |           |          | 
+ invoice_number                | character varying           |           |          | 
+ system_trace_audit_number     | character varying           |           |          | 
+ transaction_id                | character varying           |           |          | 
+ ip_address                    | character varying           |           |          | 
+ card_holder_name              | character varying           |           |          | 
+ app_version                   | character varying           |           |          | 
+ card_type                     | character varying           |           |          | 
+ app_name                      | character varying           |           |          | 
+ device_serial_number          | character varying           |           |          | 
+ inserted_date_time            | timestamp without time zone |           |          | 
+ currency                      | character varying           |           |          | 
+ request_date_time             | timestamp without time zone |           |          | 
+ response_date_time            | timestamp without time zone |           |          | 
+ merchant_category_code        | numeric                     |           |          | 
+ card_sequence_number          | character varying           |           |          | 
+ card_type_identifier          | character varying           |           |          | 
+ emi_card_type                 | character varying           |           |          | 
+ bill_number                   | character varying           |           |          | 
+ host_name                     | character varying           |           |          | 
+ dcc_amount                    | character varying           |           |          | 
+ dcc_indicator                 | character varying           |           |          | 
+ payment_channel               | character varying           |           |          | 
+ pos_application_id            | character varying           |           |          | 
+ settlement_status             | character varying           |           |          | 
+
+duxiq_local=# 
+
+
+                                          Table "public.response_code_error_details"
+        Column        |         Type          | Collation | Nullable |                         Default                         
+----------------------+-----------------------+-----------+----------+---------------------------------------------------------
+ id                   | integer               |           | not null | nextval('response_code_error_details_id_seq'::regclass)
+ response_code        | character varying(10) |           |          | 
+ response_description | text                  |           |          | 
+ response_detail      | text                  |           |          | 
+ merchant_q_1         | text                  |           |          | 
+ merchant_q_2         | text                  |           |          | 
+ merchant_q_3         | text                  |           |          | 
+Indexes:
+    "response_code_error_details_pkey" PRIMARY KEY, btree (id)
+
+                                        Table "public.settlement_charges"
+     Column      |         Type          | Collation | Nullable |                    Default                     
+-----------------+-----------------------+-----------+----------+------------------------------------------------
+ id              | bigint                |           | not null | nextval('settlement_charges_id_seq'::regclass)
+ merchant_id     | character varying(15) |           |          | 
+ terminal_id     | character varying(8)  |           |          | 
+ fee_type        | character varying(4)  |           |          | 
+ fee_date        | date                  |           |          | 
+ fee_amount      | numeric(20,2)         |           |          | 
+ payment_date    | date                  |           |          | 
+ igst            | numeric(9,2)          |           |          | 
+ sgst            | numeric(9,2)          |           |          | 
+ cgst            | numeric(9,2)          |           |          | 
+ remarks         | text                  |           |          | 
+ processing_date | date                  |           |          | 
+ reject_reason   | text                  |           |          | 
+Indexes:
+    "settlement_charges_pkey" PRIMARY KEY, btree (id)
+
+                                              Table "public.settlement_details"
+        Column         |            Type             | Collation | Nullable |                    Default                     
+-----------------------+-----------------------------+-----------+----------+------------------------------------------------
+ id                    | bigint                      |           | not null | nextval('settlement_summary_id_seq'::regclass)
+ merchant_id           | character varying(15)       |           | not null | 
+ terminal_id           | character varying(8)        |           |          | 
+ payment_date          | date                        |           |          | 
+ statement_date        | date                        |           |          | 
+ settlement_time       | timestamp without time zone |           |          | 
+ total_txn_count       | integer                     |           |          | 
+ sale_txn_count        | integer                     |           |          | 
+ refund_txn_count      | integer                     |           |          | 
+ void_txn_count        | integer                     |           |          | 
+ failed_txn_count      | integer                     |           |          | 
+ sale_amount           | numeric(15,2)               |           |          | 
+ refund_amount         | numeric(15,2)               |           |          | 
+ void_amount           | numeric(15,2)               |           |          | 
+ failed_amount         | numeric(15,2)               |           |          | 
+ mdr_fixed             | numeric(15,2)               |           |          | 
+ mdr_percent           | numeric(15,2)               |           |          | 
+ merchant_discount_fee | numeric(15,2)               |           |          | 
+ mdr_igst              | numeric(15,2)               |           |          | 
+ mdr_sgst              | numeric(15,2)               |           |          | 
+ mdr_cgst              | numeric(15,2)               |           |          | 
+ mdr_cess              | numeric(15,2)               |           |          | 
+ mdr_share_fixed       | numeric(15,2)               |           |          | 
+ mdr_share_percent     | numeric(15,2)               |           |          | 
+ mdr_share_amount      | numeric(15,2)               |           |          | 
+ bank_fee              | numeric(15,2)               |           |          | 
+ bank_fee_igst         | numeric(15,2)               |           |          | 
+ bank_fee_sgst         | numeric(15,2)               |           |          | 
+ bank_fee_cgst         | numeric(15,2)               |           |          | 
+ bank_fee_cess         | numeric(15,2)               |           |          | 
+ bank_net_amount       | numeric(15,2)               |           |          | 
+ provider_fee_fixed    | numeric(15,2)               |           |          | 
+ provider_fee_percent  | numeric(15,2)               |           |          | 
+ provider_discount_fee | numeric(15,2)               |           |          | 
+ provider_fee_igst     | numeric(15,2)               |           |          | 
+ provider_fee_sgst     | numeric(15,2)               |           |          | 
+ provider_fee_cgst     | numeric(15,2)               |           |          | 
+ provider_fee_cess     | numeric(15,2)               |           |          | 
+ provider_net_amount   | numeric(15,2)               |           |          | 
+ surcharge_fixed       | numeric(15,2)               |           |          | 
+ surcharge_percent     | numeric(15,2)               |           |          | 
+ surcharge_amount      | numeric(15,2)               |           |          | 
+ settlement_currency   | character varying(3)        |           |          | 
+ settlement_amount     | numeric(15,2)               |           |          | 
+ merchant_net_amount   | numeric(15,2)               |           |          | 
+ remarks               | text                        |           |          | 
+Indexes:
+    "settlement_summary_pkey" PRIMARY KEY, btree (id)
+
+duxiq_local=# 
+
+duxiq_local=# \d soundbox_disconnectivity_log;
+                                          Table "public.soundbox_disconnectivity_log"
+    Column     |            Type             | Collation | Nullable |                         Default                          
+---------------+-----------------------------+-----------+----------+----------------------------------------------------------
+ id            | bigint                      |           | not null | nextval('soundbox_disconnectivity_log_id_seq'::regclass)
+ serial_number | text                        |           |          | 
+ merchant_id   | text                        |           |          | 
+ terminal_id   | text                        |           |          | 
+ mqttconstatus | text                        |           |          | 
+ reason        | text                        |           |          | 
+ requestdata   | jsonb                       |           |          | 
+ created_date  | timestamp without time zone |           |          | 
+ p_date        | date                        |           |          | CURRENT_DATE
+Indexes:
+    "soundbox_disconnectivity_log_pkey" PRIMARY KEY, btree (id)
+    "idx_reason" btree (reason)
+    "idx_soundbox_disconnectivity_log" btree (mqttconstatus, created_date, serial_number)
+    "idx_soundbox_disconnectivity_log_serial_no_tid" btree (serial_number, terminal_id)
+
+duxiq_local=# 
+                                              Table "public.soundbox_health_log"
+         Column         |            Type             | Collation | Nullable |                     Default                     
+------------------------+-----------------------------+-----------+----------+-------------------------------------------------
+ id                     | bigint                      |           | not null | nextval('soundbox_health_log_id_seq'::regclass)
+ merchant_id            | text                        |           |          | 
+ terminal_id            | text                        |           |          | 
+ serial_number          | text                        |           |          | 
+ network_status         | text                        |           |          | 
+ battery_health         | text                        |           |          | 
+ app_version            | text                        |           |          | 
+ charging_status        | text                        |           |          | 
+ charging_datetime      | text                        |           |          | 
+ device_on_off          | text                        |           |          | 
+ device_status_datetime | text                        |           |          | 
+ external_memory        | text                        |           |          | 
+ internal_memory        | text                        |           |          | 
+ created_date           | timestamp without time zone |           |          | now()
+ p_date                 | date                        |           |          | CURRENT_DATE
+Indexes:
+    "pk_soundbox_health_log_id" PRIMARY KEY, btree (id)
+    "idx_battery_health" btree (battery_health)
+    "idx_device_on_off_device_status_datetime" btree (device_on_off, device_status_datetime)
+    "idx_soundbox_health_log" btree (serial_number, created_date)
+    "idx_soundbox_health_log_serial_no_tid" btree (serial_number, terminal_id)
+
+duxi
+
+duxiq_local=# \d tid_dsn_mapping
+                                             Table "public.tid_dsn_mapping"
+        Column        |            Type             | Collation | Nullable |                   Default                   
+----------------------+-----------------------------+-----------+----------+---------------------------------------------
+ id                   | bigint                      |           | not null | nextval('tid_dsn_mapping_id_seq'::regclass)
+ terminal_id          | character varying(8)        |           | not null | 
+ merchant_id          | character varying(20)       |           | not null | 
+ device_serial_number | character varying           |           | not null | 
+ application_id       | integer                     |           |          | 
+ application_name     | character varying           |           |          | 
+ created_by           | character varying           |           |          | 
+ created_date         | timestamp without time zone |           |          | CURRENT_TIMESTAMP
+ modified_by          | character varying           |           |          | 
+ modified_date        | timestamp without time zone |           |          | CURRENT_TIMESTAMP
+Indexes:
+    "tid_dsn_mapping_pkey" PRIMARY KEY, btree (id)
+
+duxiq_local=# \d tid_features_master
+                                                  Table "public.tid_features_master"
+             Column             |            Type             | Collation | Nullable |                     Default                     
+--------------------------------+-----------------------------+-----------+----------+-------------------------------------------------
+ id                             | bigint                      |           | not null | nextval('tid_features_master_id_seq'::regclass)
+ merchant_id                    | text                        |           |          | 
+ terminal_id                    | text                        |           |          | 
+ batch_summary_enabled          | boolean                     |           |          | false
+ detail_report_enabled          | boolean                     |           |          | false
+ settlement_enabled             | boolean                     |           |          | false
+ force_settlement_enabled       | boolean                     |           |          | false
+ bharat_qr_report_enabled       | boolean                     |           |          | false
+ preauth_report_enabled         | boolean                     |           |          | false
+ last_batch_summary_enabled     | boolean                     |           |          | false
+ sale_enabled                   | boolean                     |           |          | false
+ void_enabled                   | boolean                     |           |          | false
+ refund_enabled                 | boolean                     |           |          | false
+ pre_auth_enabled               | boolean                     |           |          | false
+ auth_completion_enabled        | boolean                     |           |          | false
+ contactless_enabled            | boolean                     |           |          | false
+ magstripe_enabled              | boolean                     |           |          | false
+ fallback_enabled               | boolean                     |           |          | false
+ moto_enabled                   | boolean                     |           |          | false
+ upi_enabled                    | boolean                     |           |          | false
+ sms_pay_enabled                | boolean                     |           |          | false
+ cash_at_pos_enabled            | boolean                     |           |          | false
+ pay_by_points_enabled          | boolean                     |           |          | false
+ visa_enabled                   | boolean                     |           |          | false
+ mastercard_enabled             | boolean                     |           |          | false
+ rupay_enabled                  | boolean                     |           |          | false
+ amex_enabled                   | boolean                     |           |          | false
+ diners_enabled                 | boolean                     |           |          | false
+ unionpay_enabled               | boolean                     |           |          | false
+ jcb_enabled                    | boolean                     |           |          | false
+ maestro_enabled                | boolean                     |           |          | false
+ emi_enabled                    | boolean                     |           |          | false
+ dc_emi_enabled                 | boolean                     |           |          | false
+ cc_emi_enabled                 | boolean                     |           |          | false
+ brand_dc_emi_enabled           | boolean                     |           |          | false
+ brand_cc_emi_enabled           | boolean                     |           |          | false
+ bharat_qr_enabled              | boolean                     |           |          | false
+ any_receipt_enabled            | boolean                     |           |          | false
+ last_receipt_enabled           | boolean                     |           |          | false
+ default_charge_slip_enabled    | boolean                     |           |          | false
+ tip_enabled                    | boolean                     |           |          | false
+ dcc_enabled                    | boolean                     |           |          | false
+ international_card_enabled     | boolean                     |           |          | false
+ dual_mode_enabled              | boolean                     |           |          | false
+ static_qr_notification_enabled | boolean                     |           |          | false
+ block_cc_enabled               | boolean                     |           |          | false
+ block_dc_enabled               | boolean                     |           |          | false
+ block_prepaid_enabled          | boolean                     |           |          | false
+ integration_mode_enabled       | boolean                     |           |          | false
+ app_to_app_enabled             | boolean                     |           |          | false
+ usb_enabled                    | boolean                     |           |          | false
+ cloud_enabled                  | boolean                     |           |          | false
+ foreground_enabled             | boolean                     |           |          | false
+ clear_reversal_enabled         | boolean                     |           |          | false
+ load_money_enabled             | boolean                     |           |          | false
+ order_id_enabled               | boolean                     |           |          | false
+ planet_enabled                 | boolean                     |           |          | false
+ hitachi_enabled                | boolean                     |           |          | false
+ pluxee_enabled                 | boolean                     |           |          | false
+ auto_settlement_enabled        | boolean                     |           |          | false
+ created_by                     | text                        |           |          | 
+ created_date                   | timestamp without time zone |           |          | now()
+ modified_by                    | text                        |           |          | 
+ modified_date                  | timestamp without time zone |           |          | 
+Indexes:
+    "constraint_name" PRIMARY KEY, btree (id)
+    "idx_tid_features_master_tid" btree (terminal_id)
+    "unique_tid" UNIQUE CONSTRAINT, btree (terminal_id)
+
+(END)
+
+duxiq_local=# \d tid_master
+                                            Table "public.tid_master"
+         Column          |            Type             | Collation | Nullable |             Default              
+-------------------------+-----------------------------+-----------+----------+----------------------------------
+ terminal_id             | character varying(8)        |           | not null | 
+ merchant_id             | character varying(20)       |           | not null | 
+ terminal_type           | character varying           |           |          | 
+ terminal_model          | character varying           |           |          | 
+ terminal_status         | character varying           |           |          | 
+ virtual_payment_address | character varying           |           |          | 
+ state_code              | character(2)                |           |          | 
+ state_name              | character varying           |           |          | 
+ city                    | character varying           |           |          | 
+ pincode                 | numeric                     |           |          | 
+ address                 | character varying           |           |          | 
+ soundbox_language       | character(2)                |           |          | 
+ created_by              | character varying           |           |          | 
+ created_date            | timestamp without time zone |           |          | CURRENT_TIMESTAMP
+ modified_date           | timestamp without time zone |           |          | CURRENT_TIMESTAMP
+ modified_by             | character varying           |           |          | 
+ last_heart_beat         | timestamp without time zone |           |          | 
+ id                      | bigint                      |           | not null | generated by default as identity
+Indexes:
+    "tid_master_pkey" PRIMARY KEY, btree (terminal_id)
+
+duxiq_local=# 
+
+duxiq_local=# \d transaction_trends
+                                                Table "public.transaction_trends"
+          Column           |            Type             | Collation | Nullable |                    Default                     
+---------------------------+-----------------------------+-----------+----------+------------------------------------------------
+ id                        | bigint                      |           | not null | nextval('transaction_trends_id_seq'::regclass)
+ merchant_id               | character varying(15)       |           | not null | 
+ terminal_id               | character varying(8)        |           |          | 
+ txn_date                  | date                        |           | not null | 
+ total_txn_count           | integer                     |           |          | 0
+ total_txn_amount          | numeric(14,2)               |           |          | 0
+ success_txn_count         | integer                     |           |          | 0
+ success_txn_amount        | numeric(14,2)               |           |          | 0
+ failed_txn_count          | integer                     |           |          | 0
+ failed_txn_amount         | numeric(14,2)               |           |          | 0
+ reversal_count            | integer                     |           |          | 0
+ reversal_amount           | numeric(14,2)               |           |          | 0
+ card_txn_count            | integer                     |           |          | 0
+ card_txn_amount           | numeric(14,2)               |           |          | 0
+ sqr_txn_count             | integer                     |           |          | 0
+ sqr_txn_amount            | numeric(14,2)               |           |          | 0
+ dqr_txn_count             | integer                     |           |          | 0
+ dqr_txn_amount            | numeric(14,2)               |           |          | 0
+ void_txn_count            | integer                     |           |          | 0
+ void_txn_amount           | numeric(14,2)               |           |          | 0
+ preauth_txn_count         | integer                     |           |          | 0
+ preauth_txn_amount        | numeric(14,2)               |           |          | 0
+ refund_txn_count          | integer                     |           |          | 0
+ refund_txn_amount         | numeric(14,2)               |           |          | 0
+ gross_amount              | numeric(14,2)               |           |          | 0
+ total_mdr                 | numeric(14,2)               |           |          | 0
+ total_gst                 | numeric(14,2)               |           |          | 0
+ net_settlement_amount     | numeric(14,2)               |           |          | 0
+ pending_settlement_amount | numeric(14,2)               |           |          | 0
+ created_at                | timestamp without time zone |           |          | CURRENT_TIMESTAMP
+ updated_at                | timestamp without time zone |           |          | CURRENT_TIMESTAMP
+ other_charges             | numeric(14,2)               |           |          | 0
+Indexes:
+    "transaction_trends_pkey" PRIMARY KEY, btree (id)
+    "unique_transaction_trends" UNIQUE CONSTRAINT, btree (merchant_id, terminal_id, txn_date)
+
+duxiq_local=# 

@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>DUX IQ</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+* { font-family:'Inter',sans-serif; box-sizing:border-box; }
+html,body,#root { height:100%; margin:0; background:#0f1117; }
+::-webkit-scrollbar { width:4px; }
+::-webkit-scrollbar-thumb { background:#2d3148; border-radius:4px; }
+
+/* markdown */
+.md p { margin:0 0 .5em; }
+.md p:last-child { margin:0; }
+.md ul,.md ol { padding-left:1.3em; margin:.3em 0; }
+.md li { margin-bottom:.15em; }
+.md strong { font-weight:600; }
+.md code { background:rgba(255,255,255,.1); padding:.1em .35em; border-radius:3px; font-size:.85em; font-family:monospace; }
+.md table { border-collapse:collapse; width:100%; font-size:.8rem; margin:.5em 0; }
+.md th { background:rgba(255,255,255,.08); padding:5px 9px; text-align:left; font-weight:600; border:1px solid rgba(255,255,255,.12); color:#94a3b8; font-size:.72rem; text-transform:uppercase; letter-spacing:.04em; }
+.md td { padding:5px 9px; border:1px solid rgba(255,255,255,.07); color:#cbd5e1; }
+.md tr:nth-child(even) td { background:rgba(255,255,255,.03); }
+.md h3,.md h4 { color:#e2e8f0; margin:.6em 0 .2em; font-size:.9em; }
+
+/* cursor */
+.cursor::after { content:'▌'; animation:blink .6s step-end infinite; opacity:.7; }
+@keyframes blink { 50%{opacity:0} }
+
+/* chip */
+.chip { transition:all .15s; }
+.chip:hover { background:#2563eb; color:#fff; border-color:#2563eb; }
+
+/* card */
+.dcard { background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); border-radius:12px; }
+
+/* scroll to bottom smoothly */
+#chat { scroll-behavior:smooth; }
+
+/* history drawer */
+#historyDrawer { transition: transform .25s ease; }
+#historyDrawer.open { transform: translateX(0); }
+.hist-item:hover { background:rgba(255,255,255,.06); }
+.hist-item.active { background:rgba(37,99,235,.15); border-left:2px solid #3b82f6; }
+
+/* action icon button */
+.qbtn { transition:all .15s; }
+.qbtn:hover { background:rgba(255,255,255,.1); }
+
+/* sr colour helpers */
+.sr-ok   { color:#34d399; }
+.sr-warn { color:#fbbf24; }
+.sr-bad  { color:#f87171; }
+</style>
+</head>
+<body>
+<div id="root" class="flex flex-col h-full relative overflow-hidden">
+
+<!-- ══════ HISTORY DRAWER ══════ -->
+<div id="historyDrawer"
+  class="absolute left-0 top-0 h-full w-72 bg-[#0a0d14] border-r border-white/10 z-30 flex flex-col"
+  style="transform:translateX(-100%)">
+  <div class="flex items-center justify-between px-4 py-3 border-b border-white/10 shrink-0">
+    <span class="text-sm font-semibold text-slate-200">Chat History</span>
+    <button id="closeHistory" class="text-slate-500 hover:text-slate-300 text-xl leading-none">&times;</button>
+  </div>
+  <button id="newChatBtn"
+    class="mx-3 my-2.5 flex items-center gap-2 text-xs font-medium text-blue-400 border border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20 rounded-lg px-3 py-2 transition-colors shrink-0">
+    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4"/></svg>
+    New conversation
+  </button>
+  <div id="historyList" class="flex-1 overflow-y-auto px-2 pb-4 space-y-0.5">
+    <div class="text-xs text-slate-600 px-2 py-4 text-center">Loading history…</div>
+  </div>
+</div>
+
+<!-- Drawer backdrop -->
+<div id="histBackdrop" class="hidden absolute inset-0 bg-black/40 z-20" onclick="toggleHistory(false)"></div>
+
+<!-- ══════ HEADER ══════ -->
+<header class="shrink-0 flex items-center gap-3 px-4 py-2.5 border-b border-white/10 bg-[#0f1117] z-10">
+  <div class="flex items-center gap-2">
+    <!-- History toggle -->
+    <button id="historyBtn" title="Chat history"
+      class="qbtn w-7 h-7 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-300">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+    </button>
+    <div class="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center text-white">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+      </svg>
+    </div>
+    <span class="font-bold text-white text-sm tracking-tight">DUX IQ</span>
+  </div>
+
+  <select id="merchantSel"
+    class="ml-2 text-sm bg-white/5 border border-white/10 text-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500 max-w-xs">
+    <option>Loading…</option>
+  </select>
+
+  <select id="daysSel"
+    class="text-sm bg-white/5 border border-white/10 text-slate-400 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500">
+    <option value="30">30 days</option>
+    <option value="60" selected>60 days</option>
+    <option value="90">90 days</option>
+  </select>
+
+  <div class="ml-auto flex items-center gap-2">
+    <input id="apiBase" value="http://localhost:8000"
+      class="text-xs bg-white/5 border border-white/10 text-slate-500 rounded-lg px-2.5 py-1.5 w-44 focus:outline-none focus:ring-1 focus:ring-blue-500"/>
+    <div id="sessionBadge" class="text-xs text-slate-600 font-mono hidden">no session</div>
+  </div>
+</header>
+
+<!-- ══════ CHAT AREA ══════ -->
+<div id="chat" class="flex-1 overflow-y-auto px-4 pt-4 pb-2 space-y-4"></div>
+
+<!-- ══════ FOOTER ══════ -->
+<div class="shrink-0 border-t border-white/10 bg-[#0f1117] px-4 pt-2.5 pb-3 space-y-2">
+
+  <!-- quick action row -->
+  <div class="flex items-center gap-1.5 flex-wrap">
+    <button data-qa="dashboard"    class="qbtn flex items-center gap-1.5 text-xs text-slate-400 border border-white/10 rounded-full px-3 py-1 hover:text-white">📊 Dashboard</button>
+    <button data-qa="transactions" class="qbtn flex items-center gap-1.5 text-xs text-slate-400 border border-white/10 rounded-full px-3 py-1 hover:text-white">📋 Transactions</button>
+    <button data-qa="terminals"    class="qbtn flex items-center gap-1.5 text-xs text-slate-400 border border-white/10 rounded-full px-3 py-1 hover:text-white">🖥️ Terminals</button>
+    <button data-qa="disputes"     class="qbtn flex items-center gap-1.5 text-xs text-slate-400 border border-white/10 rounded-full px-3 py-1 hover:text-white">⚖️ Disputes</button>
+    <button data-qa="cashflow"     class="qbtn flex items-center gap-1.5 text-xs text-slate-400 border border-white/10 rounded-full px-3 py-1 hover:text-white">📈 Cashflow</button>
+    <button data-qa="reconcile"   class="qbtn flex items-center gap-1.5 text-xs text-slate-400 border border-white/10 rounded-full px-3 py-1 hover:text-white">🔍 Reconcile</button>
+    <button data-qa="credit"      class="qbtn flex items-center gap-1.5 text-xs text-slate-400 border border-white/10 rounded-full px-3 py-1 hover:text-white">💳 Credit</button>
+    <button data-qa="proactive"    class="qbtn flex items-center gap-1.5 text-xs text-slate-400 border border-white/10 rounded-full px-3 py-1 hover:text-white">🔔 Alerts</button>
+    <button data-qa="refresh"      class="qbtn flex items-center gap-1.5 text-xs text-slate-400 border border-white/10 rounded-full px-3 py-1 hover:text-white ml-auto">↺ Refresh alerts</button>
+  </div>
+
+  <!-- follow-up chips (filled by agent) -->
+  <div id="chips" class="flex flex-wrap gap-1.5 hidden"></div>
+
+  <!-- input bar -->
+  <div class="flex gap-2 items-center">
+    <!-- hidden file input -->
+    <input id="fileIn" type="file" accept="image/*,application/pdf" class="hidden"/>
+    <!-- attach button -->
+    <button id="attachBtn" title="Upload receipt for OCR"
+      class="qbtn shrink-0 w-10 h-10 flex items-center justify-center rounded-xl border border-white/10 text-slate-400 hover:text-white disabled:opacity-40">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/>
+      </svg>
+    </button>
+    <input id="inp" type="text"
+      placeholder="Ask anything, or 📎 attach a receipt to analyse…"
+      class="flex-1 text-sm bg-white/5 border border-white/10 text-slate-200 placeholder-slate-600 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-600"/>
+    <button id="sendBtn"
+      class="bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-medium px-5 py-2.5 rounded-xl transition-colors">
+      Send
+    </button>
+  </div>
+</div>
+</div><!-- /root -->
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────────
+const S = { mid:'', name:'', sid:null, chatId:null, history:[], busy:false };
+
+// ── API ───────────────────────────────────────────────────────────────────────
+const base = () => document.getElementById('apiBase').value.replace(/\/$/,'');
+const apiFetch = (path, opts={}) => fetch(base()+path, opts);
+const days = () => document.getElementById('daysSel').value;
+
+// ── Chat helpers ──────────────────────────────────────────────────────────────
+const chat = document.getElementById('chat');
+const scrollDown = () => { chat.scrollTop = chat.scrollHeight; };
+
+function addMsg(role, html, id) {
+  const row = document.createElement('div');
+  row.className = role==='user' ? 'flex justify-end' : 'flex justify-start items-start gap-2.5';
+  if (id) row.id = id;
+
+  if (role==='bot') {
+    row.innerHTML = `
+      <div class="w-7 h-7 rounded-lg bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 text-xs font-bold shrink-0 mt-0.5">IQ</div>
+      <div class="bot-bubble max-w-[82%] text-slate-200 text-sm leading-relaxed">${html}</div>`;
+  } else {
+    row.innerHTML = `
+      <div class="bg-blue-600 text-white text-sm rounded-2xl rounded-br-md px-4 py-2.5 max-w-[70%] leading-relaxed">${esc(html)}</div>`;
+  }
+  chat.appendChild(row);
+  scrollDown();
+  return row;
+}
+
+function botBubble(id) { return document.querySelector(`#${id} .bot-bubble`); }
+
+function addCard(html, id) {
+  const row = document.createElement('div');
+  row.className = 'flex justify-start items-start gap-2.5';
+  if (id) row.id = id;
+  row.innerHTML = `
+    <div class="w-7 h-7 rounded-lg bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 text-xs font-bold shrink-0 mt-0.5">IQ</div>
+    <div class="max-w-[90%] w-full">${html}</div>`;
+  chat.appendChild(row);
+  scrollDown();
+  return row;
+}
+
+function addSystem(text) {
+  const el = document.createElement('div');
+  el.className = 'flex justify-center my-1';
+  el.innerHTML = `<div class="text-xs text-slate-600 bg-white/5 rounded-full px-3 py-1">${text}</div>`;
+  chat.appendChild(el);
+  scrollDown();
+}
+
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+function showChips(chips) {
+  const el = document.getElementById('chips');
+  if (!chips?.length) { el.classList.add('hidden'); return; }
+  el.innerHTML = chips.map(c =>
+    `<button class="chip text-xs border border-blue-500/40 text-blue-400 bg-blue-500/10 rounded-full px-3 py-1 font-medium"
+      onclick="fireChip(${JSON.stringify(c)})">${esc(c)}</button>`
+  ).join('');
+  el.classList.remove('hidden');
+}
+
+function fireChip(text) { document.getElementById('inp').value=text; send(); }
+
+function setBusy(v) {
+  S.busy = v;
+  document.getElementById('sendBtn').disabled = v;
+  document.getElementById('inp').disabled = v;
+  document.getElementById('attachBtn').disabled = v;
+}
+
+const inr = v => {
+  if (v==null||v==='') return '—';
+  const n=parseFloat(v); if(isNaN(n)) return '—';
+  if(n>=1e7) return `₹${(n/1e7).toFixed(2)}Cr`;
+  if(n>=1e5) return `₹${(n/1e5).toFixed(2)}L`;
+  return `₹${n.toLocaleString('en-IN',{maximumFractionDigits:0})}`;
+};
+const pct = v => v==null?'—':`${parseFloat(v).toFixed(1)}%`;
+const fmtD = d => { try{ return new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short'}); }catch{return d||'—';} };
+const srCls = v => { const n=parseFloat(v); return isNaN(n)?'text-slate-500':n>=96?'sr-ok':n>=90?'sr-warn':'sr-bad'; };
+const srIcon = v => { const n=parseFloat(v); return isNaN(n)?'':n>=96?'✅':n>=90?'⚠️':'🔴'; };
+
+// ── Merchant selector ─────────────────────────────────────────────────────────
+async function loadMerchants() {
+  try {
+    const r = await apiFetch('/api/v1/merchants/options');
+    const data = await r.json();
+    const sel = document.getElementById('merchantSel');
+    sel.innerHTML = (data.merchants||[]).map(m =>
+      `<option value="${esc(m.merchant_id)}">${esc(m.label||m.merchant_id)}</option>`
+    ).join('');
+    if (data.default_merchant_id) sel.value = data.default_merchant_id;
+    changeMerchant();
+  } catch(e) {
+    document.getElementById('merchantSel').innerHTML = '<option>Server not reachable</option>';
+    addSystem('⚠️ Could not connect to backend at '+base()+' — is the server running?');
+  }
+}
+
+function changeMerchant() {
+  const sel = document.getElementById('merchantSel');
+  S.mid = sel.value;
+  S.name = sel.options[sel.selectedIndex]?.text || sel.value;
+  S.sid = null; S.chatId = null; S.history = [];
+  document.getElementById('sessionBadge').classList.add('hidden');
+  chat.innerHTML = '';
+  document.getElementById('chips').classList.add('hidden');
+  if (S.mid) loadWelcome();
+}
+
+document.getElementById('merchantSel').addEventListener('change', changeMerchant);
+document.getElementById('daysSel').addEventListener('change', () => {
+  const active = document.querySelector('.qbtn[data-active]')?.dataset.qa;
+  if (active) qaAction(active);
+});
+
+// ── Welcome brief on merchant load ────────────────────────────────────────────
+async function loadWelcome() {
+  addSystem(`Loading account brief for ${S.name}…`);
+  const [snapData, cardData] = await Promise.allSettled([
+    apiFetch(`/api/v1/merchant/snapshot?merchant_id=${encodeURIComponent(S.mid)}&days=${days()}`).then(r=>r.json()),
+    apiFetch(`/api/v1/copilot/proactive?merchant_id=${encodeURIComponent(S.mid)}`).then(r=>r.json()),
+  ]);
+
+  // Snapshot card
+  if (snapData.status==='fulfilled') {
+    addCard(renderSnapshotCard(snapData.value?.snapshot));
+  }
+
+  // Proactive cards
+  const cards = cardData.status==='fulfilled' ? (cardData.value?.cards||[]) : [];
+  if (cards.length) {
+    addCard(renderProactiveBundle(cards));
+  }
+
+  // Opening chips
+  showChips([
+    'Why are my transactions failing?',
+    'Show my recent settlement charges',
+    'How is my device health?',
+    'Compare this month vs last month',
+  ]);
+}
+
+// ── Data card renderers ───────────────────────────────────────────────────────
+
+function metricTile(label, value, sub='', cls='') {
+  return `<div class="dcard px-3.5 py-3 flex flex-col gap-0.5">
+    <div class="text-xs text-slate-500 font-medium">${label}</div>
+    <div class="text-lg font-bold ${cls||'text-slate-100'}">${value}</div>
+    ${sub?`<div class="text-xs text-slate-600">${sub}</div>`:''}
+  </div>`;
+}
+
+function renderSnapshotCard(snap) {
+  if (!snap) return '<div class="text-slate-500 text-sm">Could not load snapshot.</div>';
+  const sm = snap.summary||{};
+  const cf = snap.cashflow?.amounts||{};
+  const rows = snap.settlements?.rows||[];
+  const sr = sm.success_rate_pct;
+
+  return `
+  <div class="space-y-3 w-full">
+    <div class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Account Snapshot · Last ${days()} days</div>
+    <div class="grid grid-cols-3 gap-2">
+      ${metricTile('Success Rate', pct(sr), `${(sm.success_txns||0).toLocaleString()} / ${(sm.attempts||0).toLocaleString()} txns`, srCls(sr))}
+      ${metricTile('GMV', inr(sm.success_gmv), 'Successful volume')}
+      ${metricTile('Pending', inr(cf.pending_amount), 'Awaiting credit', 'text-amber-400')}
+      ${metricTile('Settled', inr(cf.settled_amount), 'Credited to account', 'text-emerald-400')}
+      ${metricTile('Terminals', sm.terminal_count??'—', 'Active devices')}
+      ${metricTile('Chargebacks', sm.open_chargebacks??'—', 'Open disputes', sm.open_chargebacks>0?'text-red-400':'')}
+    </div>
+    ${rows.length ? `
+    <div class="dcard overflow-hidden">
+      <div class="px-3 py-2 text-xs text-slate-500 font-semibold border-b border-white/5">Recent Settlements</div>
+      <table class="w-full text-xs">
+        <tbody class="divide-y divide-white/5">
+          ${rows.slice(0,5).map(s=>`
+          <tr>
+            <td class="px-3 py-2 text-slate-400">${fmtD(s.payment_date)}</td>
+            <td class="px-3 py-2 text-right text-slate-300">${inr(s.amount_rupees)}</td>
+            <td class="px-3 py-2 text-right text-emerald-400 font-medium">${inr(s.merchant_net_amount)}</td>
+            <td class="px-3 py-2 text-right"><span class="text-emerald-600 bg-emerald-900/30 rounded-full px-2 py-0.5">Settled</span></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>` : ''}
+  </div>`;
+}
+
+function renderTransactionsCard(rows) {
+  if (!rows.length) return `<div class="dcard px-4 py-6 text-center text-slate-500 text-sm">No transactions in this period.</div>`;
+  return `
+  <div class="dcard overflow-hidden w-full">
+    <div class="px-3 py-2 text-xs text-slate-500 font-semibold border-b border-white/5">
+      Transactions · Last ${days()} days <span class="text-slate-600">(${rows.length} rows)</span>
+    </div>
+    <div class="overflow-x-auto">
+    <table class="w-full text-xs">
+      <thead><tr class="border-b border-white/5">
+        <th class="px-3 py-2 text-left text-slate-600 font-medium">Date</th>
+        <th class="px-3 py-2 text-left text-slate-600 font-medium">ID</th>
+        <th class="px-3 py-2 text-left text-slate-600 font-medium">Mode</th>
+        <th class="px-3 py-2 text-right text-slate-600 font-medium">Amount</th>
+        <th class="px-3 py-2 text-center text-slate-600 font-medium">Status</th>
+        <th class="px-3 py-2 text-center text-slate-600 font-medium">Code</th>
+      </tr></thead>
+      <tbody class="divide-y divide-white/5">
+        ${rows.slice(0,50).map(t=>{
+          const ok=(t.status||'').toUpperCase()==='SUCCESS';
+          return `<tr>
+            <td class="px-3 py-2 text-slate-400 whitespace-nowrap">${fmtD(t.p_date||t.initiated_at)}</td>
+            <td class="px-3 py-2 font-mono text-slate-500">${String(t.tx_id||'').slice(-10)||'—'}</td>
+            <td class="px-3 py-2 text-slate-400">${t.payment_mode||'—'}</td>
+            <td class="px-3 py-2 text-right text-slate-200 font-medium">${inr(t.amount_rupees)}</td>
+            <td class="px-3 py-2 text-center"><span class="rounded-full px-2 py-0.5 ${ok?'text-emerald-400 bg-emerald-900/30':'text-red-400 bg-red-900/30'}">${ok?'✓':'✕'}</span></td>
+            <td class="px-3 py-2 text-center font-mono text-slate-500">${t.response_code||'—'}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+    </div>
+  </div>`;
+}
+
+function renderTerminalsCard(rows) {
+  if (!rows.length) return `<div class="dcard px-4 py-6 text-center text-slate-500 text-sm">No terminal data found.</div>`;
+  return `
+  <div class="dcard overflow-hidden w-full">
+    <div class="px-3 py-2 text-xs text-slate-500 font-semibold border-b border-white/5">Terminal Performance · Last ${days()} days</div>
+    <table class="w-full text-xs">
+      <thead><tr class="border-b border-white/5">
+        <th class="px-3 py-2 text-left text-slate-600 font-medium">Terminal</th>
+        <th class="px-3 py-2 text-right text-slate-600 font-medium">Attempts</th>
+        <th class="px-3 py-2 text-right text-slate-600 font-medium">Success Rate</th>
+        <th class="px-3 py-2 text-right text-slate-600 font-medium">GMV</th>
+        <th class="px-3 py-2 text-center text-slate-600 font-medium">Health</th>
+      </tr></thead>
+      <tbody class="divide-y divide-white/5">
+        ${rows.map(t=>{
+          const sr=parseFloat(t.success_rate_pct);
+          const [hcls,hlbl] = sr>=96?['text-emerald-400 bg-emerald-900/30','Healthy']:
+                              sr>=90?['text-amber-400 bg-amber-900/30','Monitor']:
+                              sr>0  ?['text-red-400 bg-red-900/30','At Risk']:
+                                     ['text-slate-500 bg-white/5','No Data'];
+          return `<tr>
+            <td class="px-3 py-2 font-mono text-slate-300">${t.terminal_id}</td>
+            <td class="px-3 py-2 text-right text-slate-400">${(t.attempts||0).toLocaleString()}</td>
+            <td class="px-3 py-2 text-right font-semibold ${srCls(sr)}">${sr>0?pct(sr):'—'}</td>
+            <td class="px-3 py-2 text-right text-slate-200 font-medium">${inr(t.success_gmv)}</td>
+            <td class="px-3 py-2 text-center"><span class="rounded-full px-2.5 py-0.5 ${hcls}">${hlbl}</span></td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+function renderDisputesCard(data) {
+  const rows = data.chargebacks?.rows||[];
+  const sm = data.summary||{};
+  const refunds = data.refunds?.rows||[];
+  return `
+  <div class="space-y-3 w-full">
+    <div class="grid grid-cols-4 gap-2">
+      ${metricTile('Total', sm.chargebacks_count??0, 'All chargebacks')}
+      ${metricTile('Open', sm.open_chargebacks_count??0, 'Awaiting response')}
+      ${metricTile('Overdue', sm.overdue_chargebacks_count??0, 'Past deadline', sm.overdue_chargebacks_count>0?'text-red-400':'')}
+      ${metricTile('Amount', inr(sm.chargebacks_amount), 'Total exposure', 'text-amber-400')}
+    </div>
+    <div class="dcard overflow-hidden">
+      <div class="px-3 py-2 text-xs text-slate-500 font-semibold border-b border-white/5">Chargebacks · Last ${days()} days</div>
+      ${rows.length ? `
+      <table class="w-full text-xs">
+        <thead><tr class="border-b border-white/5">
+          <th class="px-3 py-2 text-left text-slate-600 font-medium">ID</th>
+          <th class="px-3 py-2 text-left text-slate-600 font-medium">Reason</th>
+          <th class="px-3 py-2 text-right text-slate-600 font-medium">Amount</th>
+          <th class="px-3 py-2 text-left text-slate-600 font-medium">Due By</th>
+          <th class="px-3 py-2 text-center text-slate-600 font-medium">Status</th>
+        </tr></thead>
+        <tbody class="divide-y divide-white/5">
+          ${rows.map(cb=>{
+            const st=(cb.status||'OPEN').toUpperCase();
+            const cls=st==='RESOLVED'||st==='CLOSED'?'text-emerald-400 bg-emerald-900/30':'text-amber-400 bg-amber-900/30';
+            return `<tr>
+              <td class="px-3 py-2 font-mono text-slate-400">${cb.chargeback_id}</td>
+              <td class="px-3 py-2 text-slate-400">${cb.reason_code||'—'}</td>
+              <td class="px-3 py-2 text-right text-slate-200 font-medium">${inr(cb.amount_rupees)}</td>
+              <td class="px-3 py-2 text-slate-400 whitespace-nowrap">${fmtD(cb.due_by)}</td>
+              <td class="px-3 py-2 text-center"><span class="rounded-full px-2 py-0.5 ${cls}">${st}</span></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>` :
+      `<div class="px-4 py-6 text-center text-slate-600 text-xs">No chargebacks in this period.</div>`}
+    </div>
+    ${refunds.length ? `
+    <div class="dcard overflow-hidden">
+      <div class="px-3 py-2 text-xs text-slate-500 font-semibold border-b border-white/5">Refunds (${refunds.length})</div>
+      <table class="w-full text-xs">
+        <tbody class="divide-y divide-white/5">
+          ${refunds.map(r=>`<tr>
+            <td class="px-3 py-2 text-slate-400">${fmtD(r.created_at)}</td>
+            <td class="px-3 py-2 text-right text-slate-200 font-medium">${inr(r.amount_rupees)}</td>
+            <td class="px-3 py-2 text-center"><span class="rounded-full px-2 py-0.5 text-slate-400 bg-white/5">${r.status}</span></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>` : ''}
+  </div>`;
+}
+
+function renderProactiveBundle(cards) {
+  if (!cards.length) return `<div class="text-slate-500 text-sm">No active alerts.</div>`;
+  const sev = {'HIGH':'text-red-400 bg-red-900/25 border-red-800/40','MEDIUM':'text-amber-400 bg-amber-900/25 border-amber-800/40','LOW':'text-blue-400 bg-blue-900/25 border-blue-800/40'};
+  return `
+  <div class="space-y-2 w-full">
+    <div class="text-xs text-slate-500 font-semibold uppercase tracking-wider">${cards.length} Alert${cards.length>1?'s':''} · Right now</div>
+    ${cards.map(c=>`
+    <div class="dcard px-3.5 py-3 space-y-2" id="pc-${c.dedupe_key}">
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span>${c.icon||'💡'}</span>
+          <span class="text-xs font-semibold px-2 py-0.5 rounded-full border ${sev[c.severity]||sev.LOW}">${c.severity}</span>
+          <span class="text-sm font-semibold text-slate-200">${esc(c.title)}</span>
+        </div>
+        <button onclick="dismissCard('${c.dedupe_key}')" class="text-slate-600 hover:text-slate-400 text-lg leading-none shrink-0">&times;</button>
+      </div>
+      <div class="text-xs text-slate-400 leading-relaxed">${esc(c.body)}</div>
+      ${c.actions?.length ? `<div class="flex flex-wrap gap-1.5 pt-1">
+        ${c.actions.slice(0,2).map(a=>`
+        <button class="chip text-xs border border-blue-500/30 text-blue-400 bg-blue-900/20 rounded-full px-3 py-1"
+          onclick="fireChip(${JSON.stringify(a.prompt||a.label)})">${esc(a.label)}</button>`).join('')}
+      </div>` : ''}
+    </div>`).join('')}
+  </div>`;
+}
+
+function renderCashflowForecastCard(data) {
+  if (!data?.ok) {
+    return `<div class="dcard px-4 py-4 text-slate-500 text-sm">⚠️ ${esc(data?.error||'Could not load forecast.')}</div>`;
+  }
+
+  const days  = data.forecast_days || [];
+  const hist  = data.history_30d   || [];
+
+  // Bar chart helpers — both series share the same scale
+  const allAmounts = [...days.map(d=>d.projected), ...hist.map(h=>h.net)];
+  const maxAmt = allAmounts.length ? Math.max(...allAmounts) : 1;
+  const barH = (v) => Math.max(4, Math.round((v / maxAmt) * 80));
+
+  const confCls = c =>
+    c==='medium'     ? 'bg-blue-500'
+  : c==='medium-low' ? 'bg-blue-400/60'
+  :                    'bg-blue-300/30';
+
+  // Show first 14 forecast days + last 14 historical days
+  const forecastSlice = days.slice(0, 14);
+  const histSlice     = hist.slice(-14);
+
+  const histBars = histSlice.map(h => {
+    const h_ = barH(h.net);
+    const lbl = new Date(h.date+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+    return `<div class="flex flex-col items-center gap-0.5 group relative" style="min-width:18px">
+      <div class="bg-white/10 rounded-sm w-4" style="height:${h_}px" title="${lbl}: ${inr(h.net)}"></div>
+      <div class="text-slate-700 text-[9px] hidden group-hover:block absolute bottom-full mb-1 bg-[#1a1d2e] border border-white/10 rounded px-1.5 py-0.5 whitespace-nowrap z-10">
+        ${lbl}<br/>${inr(h.net)}
+      </div>
+    </div>`;
+  }).join('');
+
+  const forecastBars = forecastSlice.map(f => {
+    const h_ = barH(f.projected);
+    const cls = confCls(f.confidence);
+    return `<div class="flex flex-col items-center gap-0.5 group relative" style="min-width:18px">
+      <div class="${cls} rounded-sm w-4" style="height:${h_}px" title="${f.date}: ${inr(f.projected)}"></div>
+      <div class="text-xs text-slate-600">${f.day_name[0]}</div>
+      <div class="text-slate-700 text-[9px] hidden group-hover:block absolute bottom-full mb-6 bg-[#1a1d2e] border border-white/10 rounded px-1.5 py-0.5 whitespace-nowrap z-10">
+        ${new Date(f.date+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'})}<br/>${inr(f.projected)} (${f.confidence})
+      </div>
+    </div>`;
+  }).join('');
+
+  return `
+  <div class="space-y-3 w-full">
+    <div class="flex items-center justify-between">
+      <div class="text-xs text-slate-500 font-semibold uppercase tracking-wider">💰 Cashflow Forecast · Next ${days.length} days</div>
+      <div class="text-xs text-slate-600">Based on data through <span class="text-slate-500">${new Date(data.anchor_date+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</span></div>
+    </div>
+
+    <!-- Summary tiles -->
+    <div class="grid grid-cols-4 gap-2">
+      ${metricTile('Next 7 Days',  inr(data.total_7d),  'Projected inflow', 'text-blue-400')}
+      ${metricTile('Next 30 Days', inr(data.total_30d), 'Projected inflow', 'text-blue-300')}
+      ${metricTile('7d Daily Avg', inr(data.avg_daily_7d),  'Recent average')}
+      ${metricTile('MDR Rate',     data.mdr_rate_pct!=null ? pct(data.mdr_rate_pct) : '—', 'Effective deduction', 'text-amber-400')}
+    </div>
+
+    <!-- Bar chart -->
+    <div class="dcard p-3 space-y-2">
+      <div class="flex items-end gap-0.5 overflow-x-auto pb-1" style="height:110px">
+        <!-- Historical -->
+        ${histBars}
+        <!-- Divider -->
+        <div class="w-px self-stretch bg-blue-500/30 mx-1 shrink-0"></div>
+        <!-- Forecast -->
+        ${forecastBars}
+      </div>
+      <!-- Legend -->
+      <div class="flex items-center gap-3 text-xs text-slate-600">
+        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-white/10 inline-block"></span> Historical</span>
+        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-blue-500 inline-block"></span> Near-term (higher confidence)</span>
+        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-blue-300/30 inline-block"></span> Longer-term (lower confidence)</span>
+      </div>
+    </div>
+
+    <!-- Trend note -->
+    ${data.trend_factor < 0.95 || data.trend_factor > 1.05 ? `
+    <div class="dcard px-3.5 py-2.5 flex items-start gap-2">
+      <span>${data.trend_factor < 0.95 ? '📉' : '📈'}</span>
+      <div class="text-xs text-slate-400">
+        Your recent 7-day average is <span class="${data.trend_factor < 0.95 ? 'text-red-400' : 'text-emerald-400'} font-semibold">
+          ${data.trend_factor < 0.95 ? Math.round((1-data.trend_factor)*100)+'% below' : Math.round((data.trend_factor-1)*100)+'% above'}
+        </span> your 30-day average. Forecast is adjusted accordingly.
+      </div>
+    </div>` : ''}
+
+    <!-- Day-by-day table (first 14 days) -->
+    <div class="dcard overflow-hidden">
+      <div class="px-3 py-2 text-xs text-slate-500 font-semibold border-b border-white/5">Day-by-day projection</div>
+      <table class="w-full text-xs">
+        <tbody class="divide-y divide-white/5">
+          ${forecastSlice.map(f => {
+            const confLbl = f.confidence==='medium' ? 'Medium' : f.confidence==='medium-low' ? 'Medium-Low' : 'Low';
+            const confColor = f.confidence==='medium' ? 'text-blue-400' : f.confidence==='medium-low' ? 'text-blue-300' : 'text-slate-500';
+            const dayLabel = new Date(f.date+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+            return `<tr>
+              <td class="px-3 py-1.5 text-slate-400 whitespace-nowrap">${dayLabel}</td>
+              <td class="px-3 py-1.5 text-right text-slate-200 font-medium">${inr(f.projected)}</td>
+              <td class="px-3 py-1.5 text-right ${confColor}">${confLbl}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function renderReconciliationCard(data) {
+  if (!data?.ok) {
+    return `<div class="dcard px-4 py-4 text-slate-500 text-sm">⚠️ ${esc(data?.error||'Could not load reconciliation report.')}</div>`;
+  }
+
+  const sm   = data.summary || {};
+  const gaps = data.gaps    || [];
+  const tbs  = data.terminal_breakdown || [];
+
+  const statusBadge = s =>
+    s === 'SETTLEMENT_MISSING'   ? '<span class="text-amber-400 bg-amber-900/25 border border-amber-700/30 rounded-full px-2 py-0.5 text-xs">Settlement missing</span>'
+  : s === 'TRANSACTIONS_MISSING' ? '<span class="text-blue-400 bg-blue-900/25 border border-blue-700/30 rounded-full px-2 py-0.5 text-xs">No txn data</span>'
+  :                                '<span class="text-red-400 bg-red-900/25 border border-red-700/30 rounded-full px-2 py-0.5 text-xs">Amount mismatch</span>';
+
+  const healthIcon = sm.gap_days === 0 ? '✅'
+    : sm.unreconciled_amount > 10000    ? '🔴'
+    : sm.unreconciled_amount > 0        ? '⚠️'
+    : '✅';
+
+  const terminalRows = tbs.map(t => {
+    const pct_ = sm.total_days ? Math.round(t.matched / Math.max(t.matched + t.gaps, 1) * 100) : 100;
+    const cls  = pct_ === 100 ? 'text-emerald-400' : pct_ >= 80 ? 'text-amber-400' : 'text-red-400';
+    return `<tr>
+      <td class="px-3 py-2 font-mono text-slate-300">${esc(t.terminal_id)}</td>
+      <td class="px-3 py-2 text-right text-slate-400">${t.matched}</td>
+      <td class="px-3 py-2 text-right ${t.gaps > 0 ? 'text-amber-400 font-semibold' : 'text-slate-600'}">${t.gaps}</td>
+      <td class="px-3 py-2 text-right ${t.unreconciled > 0 ? 'text-red-400 font-semibold' : 'text-slate-600'}">${t.unreconciled > 0 ? inr(t.unreconciled) : '—'}</td>
+      <td class="px-3 py-2 text-right ${cls}">${pct_}%</td>
+    </tr>`;
+  }).join('');
+
+  const gapRows = gaps.slice(0, 20).map(g => {
+    const dateLabel = g.recon_date
+      ? new Date(g.recon_date+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'})
+      : '—';
+    const txnAmt  = g.txn_gross    != null ? inr(g.txn_gross)    : '—';
+    const stlAmt  = g.settled_gross != null ? inr(g.settled_gross) : '—';
+    const diff    = (g.txn_gross != null && g.settled_gross != null)
+      ? inr(Math.abs(g.txn_gross - g.settled_gross))
+      : g.txn_gross != null ? inr(g.txn_gross)
+      : inr(g.settled_gross);
+    return `<tr>
+      <td class="px-3 py-1.5 text-slate-400 whitespace-nowrap">${dateLabel}</td>
+      <td class="px-3 py-1.5 font-mono text-slate-500">${esc(g.terminal_id||'—')}</td>
+      <td class="px-3 py-1.5 text-right text-slate-400">${txnAmt}</td>
+      <td class="px-3 py-1.5 text-right text-slate-400">${stlAmt}</td>
+      <td class="px-3 py-1.5 text-right text-amber-400 font-medium">${diff}</td>
+      <td class="px-3 py-1.5">${statusBadge(g.status)}</td>
+    </tr>`;
+  }).join('');
+
+  return `
+  <div class="space-y-3 w-full">
+    <div class="flex items-center justify-between">
+      <div class="text-xs text-slate-500 font-semibold uppercase tracking-wider">${healthIcon} Reconciliation · Last ${sm.lookback_days||60} days</div>
+    </div>
+
+    <!-- Summary tiles -->
+    <div class="grid grid-cols-4 gap-2">
+      ${metricTile('Matched Days',  sm.matched_days, `of ${sm.total_days} total`, 'text-emerald-400')}
+      ${metricTile('Gap Days',      sm.gap_days,     'Days with issues', sm.gap_days > 0 ? 'text-amber-400' : '')}
+      ${metricTile('Unreconciled',  inr(sm.unreconciled_amount), 'No settlement found', sm.unreconciled_amount > 0 ? 'text-red-400' : '')}
+      ${metricTile('Mismatched',    inr(sm.mismatch_amount),    'Amount differs', sm.mismatch_amount > 0 ? 'text-amber-400' : '')}
+    </div>
+
+    ${sm.gap_days === 0 ? `
+    <div class="dcard px-4 py-3 flex items-center gap-2 text-sm text-emerald-400">
+      ✅ All transactions reconcile with settlement records in this period.
+    </div>` : ''}
+
+    <!-- Terminal breakdown -->
+    ${tbs.length > 0 ? `
+    <div class="dcard overflow-hidden">
+      <div class="px-3 py-2 text-xs text-slate-500 font-semibold border-b border-white/5">By Terminal</div>
+      <table class="w-full text-xs">
+        <thead><tr class="border-b border-white/5">
+          <th class="px-3 py-2 text-left text-slate-600 font-medium">Terminal</th>
+          <th class="px-3 py-2 text-right text-slate-600 font-medium">Matched</th>
+          <th class="px-3 py-2 text-right text-slate-600 font-medium">Gaps</th>
+          <th class="px-3 py-2 text-right text-slate-600 font-medium">Unreconciled</th>
+          <th class="px-3 py-2 text-right text-slate-600 font-medium">Match Rate</th>
+        </tr></thead>
+        <tbody class="divide-y divide-white/5">${terminalRows}</tbody>
+      </table>
+    </div>` : ''}
+
+    <!-- Gap detail -->
+    ${gaps.length > 0 ? `
+    <div class="dcard overflow-hidden">
+      <div class="px-3 py-2 text-xs text-slate-500 font-semibold border-b border-white/5">
+        Gap Details <span class="text-slate-600">(${gaps.length} issue${gaps.length !== 1 ? 's' : ''}${gaps.length > 20 ? ', showing 20' : ''})</span>
+      </div>
+      <div class="overflow-x-auto">
+      <table class="w-full text-xs">
+        <thead><tr class="border-b border-white/5">
+          <th class="px-3 py-2 text-left text-slate-600 font-medium">Date</th>
+          <th class="px-3 py-2 text-left text-slate-600 font-medium">Terminal</th>
+          <th class="px-3 py-2 text-right text-slate-600 font-medium">Txn Total</th>
+          <th class="px-3 py-2 text-right text-slate-600 font-medium">Settled</th>
+          <th class="px-3 py-2 text-right text-slate-600 font-medium">Gap</th>
+          <th class="px-3 py-2 text-left text-slate-600 font-medium">Issue</th>
+        </tr></thead>
+        <tbody class="divide-y divide-white/5">${gapRows}</tbody>
+      </table>
+      </div>
+    </div>` : ''}
+  </div>`;
+}
+
+function renderCreditPrequalCard(data) {
+  if (!data?.ok) return `<div class="dcard p-4 text-red-400 text-xs">Could not load credit profile.</div>`;
+
+  const tier    = data.tier || 'building';
+  const sigs    = data.signals || {};
+
+  const tierMeta = {
+    strong:   { icon: '🟢', label: 'Strong Profile',   color: 'text-emerald-400', bar: 'bg-emerald-500', w: 'w-full' },
+    good:     { icon: '🟡', label: 'Good Profile',     color: 'text-amber-400',   bar: 'bg-amber-500',   w: 'w-3/4' },
+    building: { icon: '🔵', label: 'Building Profile', color: 'text-blue-400',    bar: 'bg-blue-500',    w: 'w-1/2' },
+  };
+  const tm = tierMeta[tier] || tierMeta.building;
+
+  // Signal rows
+  const sigDefs = [
+    { key: 'vintage_months',             label: 'Business vintage',          fmt: v => `${v} months`                 },
+    { key: 'monthly_gmv_inr',            label: 'Avg monthly GMV',           fmt: v => inr(v)                        },
+    { key: 'success_rate_30d_pct',       label: '30d success rate',          fmt: v => v != null ? `${v}%` : 'n/a'  },
+    { key: 'settlement_consistency_pct', label: 'Settlement consistency',    fmt: v => `${v}%`                       },
+    { key: 'chargeback_rate_pct',        label: 'Chargeback rate (proxy)',   fmt: v => `${v}%`                       },
+  ];
+
+  const sigRows = sigDefs.map(({key, label, fmt}) => {
+    const s = sigs[key] || {};
+    const pass = tier === 'strong' ? s.pass_strong : s.pass_good;
+    const icon = pass ? '✅' : '⚠️';
+    return `<tr class="border-b border-white/5">
+      <td class="px-3 py-2 text-slate-400">${label}</td>
+      <td class="px-3 py-2 text-white font-mono">${fmt(s.value)}</td>
+      <td class="px-3 py-2 text-center">${icon}</td>
+    </tr>`;
+  }).join('');
+
+  const productSection = (tier !== 'building' && data.recommended_product) ? `
+    <div class="dcard p-3 mt-1 border border-white/10 rounded-xl">
+      <div class="text-xs font-semibold text-white mb-1">💡 ${data.recommended_product}</div>
+      <div class="text-xs text-slate-400 leading-relaxed">${data.recommended_product_reason || ''}</div>
+    </div>` : `
+    <div class="dcard p-3 mt-1 text-xs text-slate-500 leading-relaxed">${data.recommended_product_reason || ''}</div>`;
+
+  return `<div class="space-y-3">
+    <!-- Header -->
+    <div class="dcard p-4 flex items-start justify-between gap-4">
+      <div>
+        <div class="text-xs text-slate-500 mb-0.5">Credit Profile Assessment</div>
+        <div class="text-lg font-semibold ${tm.color}">${tm.icon} ${tm.label}</div>
+        <div class="mt-2 h-1.5 rounded-full bg-white/10 w-48">
+          <div class="h-full rounded-full ${tm.bar} ${tm.w} transition-all"></div>
+        </div>
+      </div>
+      <div class="text-right text-xs text-slate-500 leading-relaxed max-w-[160px]">
+        Based on your POS payment history with ICICI
+      </div>
+    </div>
+
+    <!-- Signals table -->
+    <div class="dcard overflow-hidden">
+      <div class="px-3 py-2 text-xs text-slate-500 font-semibold border-b border-white/5">Scoring Signals</div>
+      <table class="w-full text-xs">
+        <thead><tr class="border-b border-white/5">
+          <th class="px-3 py-2 text-left text-slate-600 font-medium">Signal</th>
+          <th class="px-3 py-2 text-left text-slate-600 font-medium">Value</th>
+          <th class="px-3 py-2 text-center text-slate-600 font-medium">Status</th>
+        </tr></thead>
+        <tbody class="divide-y divide-white/5">${sigRows}</tbody>
+      </table>
+    </div>
+
+    <!-- Recommendation -->
+    ${productSection}
+
+    <!-- Disclaimer -->
+    <div class="text-[10px] text-slate-600 px-1 leading-relaxed">${data.confidence_note || ''}</div>
+  </div>`;
+}
+
+async function dismissCard(key) {
+  document.getElementById(`pc-${key}`)?.remove();
+  try {
+    await apiFetch('/api/v1/copilot/proactive/card/state',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({merchant_id:S.mid, dedupe_key:key, state:'DISMISSED'}),
+    });
+  } catch {}
+}
+
+// ── Quick actions ─────────────────────────────────────────────────────────────
+async function qaAction(qa) {
+  if (!S.mid) { addSystem('Select a merchant first.'); return; }
+  document.querySelectorAll('.qbtn[data-active]').forEach(b=>delete b.dataset.active);
+  document.querySelector(`.qbtn[data-qa="${qa}"]`)?.setAttribute('data-active','1');
+
+  switch(qa) {
+    case 'dashboard': {
+      const id=`qa-${Date.now()}`;
+      addCard('<div class="text-slate-500 text-xs">Fetching snapshot…</div>', id);
+      const r = await apiFetch(`/api/v1/merchant/snapshot?merchant_id=${encodeURIComponent(S.mid)}&days=${days()}`);
+      const d = await r.json();
+      document.getElementById(id).querySelector('.max-w-\\[90\\%\\]').innerHTML = renderSnapshotCard(d.snapshot);
+      scrollDown();
+      break;
+    }
+    case 'transactions': {
+      const id=`qa-${Date.now()}`;
+      addCard('<div class="text-slate-500 text-xs">Fetching transactions…</div>', id);
+      const r = await apiFetch(`/api/v1/merchant/transactions?merchant_id=${encodeURIComponent(S.mid)}&days=${days()}&status=ALL&limit=100`);
+      const d = await r.json();
+      document.getElementById(id).querySelector('.max-w-\\[90\\%\\]').innerHTML = renderTransactionsCard(d.transactions?.rows||[]);
+      showChips(['Why did these transactions fail?','Show only failed transactions','Which channel has the highest failure rate?']);
+      scrollDown();
+      break;
+    }
+    case 'terminals': {
+      const id=`qa-${Date.now()}`;
+      addCard('<div class="text-slate-500 text-xs">Fetching terminal data…</div>', id);
+      const r = await apiFetch(`/api/v1/merchant/terminal-performance?merchant_id=${encodeURIComponent(S.mid)}&days=${days()}`);
+      const d = await r.json();
+      document.getElementById(id).querySelector('.max-w-\\[90\\%\\]').innerHTML = renderTerminalsCard(d.terminals?.rows||[]);
+      showChips(['Which terminal has the most failures?','Check my device health','Show soundbox uptime']);
+      scrollDown();
+      break;
+    }
+    case 'disputes': {
+      const id=`qa-${Date.now()}`;
+      addCard('<div class="text-slate-500 text-xs">Fetching disputes…</div>', id);
+      const r = await apiFetch(`/api/v1/merchant/chargebacks?merchant_id=${encodeURIComponent(S.mid)}&days=${days()}`);
+      const d = await r.json();
+      document.getElementById(id).querySelector('.max-w-\\[90\\%\\]').innerHTML = renderDisputesCard(d);
+      showChips(['What evidence should I submit?','How do I respond to a chargeback?','What is my chargeback rate?']);
+      scrollDown();
+      break;
+    }
+    case 'cashflow': {
+      const id=`qa-${Date.now()}`;
+      addCard('<div class="text-slate-500 text-xs">Building cashflow forecast…</div>', id);
+      const r = await apiFetch(`/api/v1/merchant/cashflow-forecast?merchant_id=${encodeURIComponent(S.mid)}&days=30`);
+      const d = await r.json();
+      document.getElementById(id).querySelector('.max-w-\\[90\\%\\]').innerHTML = renderCashflowForecastCard(d);
+      showChips([
+        'Why is my inflow lower this week?',
+        'How does my cashflow compare to last month?',
+        'When will my pending amount be credited?',
+      ]);
+      scrollDown();
+      break;
+    }
+    case 'reconcile': {
+      const id=`qa-${Date.now()}`;
+      addCard('<div class="text-slate-500 text-xs">Running reconciliation check…</div>', id);
+      const r = await apiFetch(`/api/v1/merchant/reconciliation?merchant_id=${encodeURIComponent(S.mid)}&days=60`);
+      const d = await r.json();
+      document.getElementById(id).querySelector('.max-w-\\[90\\%\\]').innerHTML = renderReconciliationCard(d);
+      if (d.summary?.gap_days > 0) {
+        showChips([
+          'Which transactions are missing settlements?',
+          'Why is my settlement missing for EP005946?',
+          'How do I get these settled?',
+        ]);
+      } else {
+        showChips([
+          'Show my full settlement history',
+          'What is my average MDR rate?',
+          'Compare this month vs last month settlements',
+        ]);
+      }
+      scrollDown();
+      break;
+    }
+    case 'credit': {
+      const id=`qa-${Date.now()}`;
+      addCard('<div class="text-slate-500 text-xs">Assessing your credit profile…</div>', id);
+      const r = await apiFetch(`/api/v1/merchant/credit-prequal?merchant_id=${encodeURIComponent(S.mid)}`);
+      const d = await r.json();
+      document.getElementById(id).querySelector('.max-w-\\[90\\%\\]').innerHTML = renderCreditPrequalCard(d);
+      if (d.tier === 'strong' || d.tier === 'good') {
+        showChips([
+          'How do I apply for Merchant OD?',
+          'What documents do I need for working capital?',
+          'What is the interest rate on Merchant OD?',
+        ]);
+      } else {
+        showChips([
+          'How can I improve my credit profile?',
+          'What transactions affect my eligibility?',
+          'Tell me more about ICICI merchant lending',
+        ]);
+      }
+      scrollDown();
+      break;
+    }
+    case 'proactive': {
+      const id=`qa-${Date.now()}`;
+      addCard('<div class="text-slate-500 text-xs">Loading alerts…</div>', id);
+      const r = await apiFetch(`/api/v1/copilot/proactive?merchant_id=${encodeURIComponent(S.mid)}`);
+      const d = await r.json();
+      document.getElementById(id).querySelector('.max-w-\\[90\\%\\]').innerHTML = renderProactiveBundle(d.cards||[]);
+      scrollDown();
+      break;
+    }
+    case 'refresh': {
+      addSystem('Regenerating alerts — this may take 15–30 seconds…');
+      setBusy(true);
+      try {
+        await apiFetch('/api/v1/copilot/proactive/refresh',{
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({merchant_id:S.mid, days:parseInt(days()), force:true}),
+        });
+        await qaAction('proactive');
+      } catch(e) { addSystem('Failed to refresh alerts: '+e.message); }
+      finally { setBusy(false); }
+      break;
+    }
+  }
+}
+
+document.querySelectorAll('.qbtn[data-qa]').forEach(btn =>
+  btn.addEventListener('click', () => qaAction(btn.dataset.qa))
+);
+
+// ── Receipt upload & OCR ──────────────────────────────────────────────────────
+function renderReceiptCard(result, previewUrl) {
+  const ex = result.extracted || {};
+  const conf = result.confidence || 'unknown';
+  const confCls = conf==='high'  ? 'text-emerald-400 bg-emerald-900/25 border-emerald-700/40'
+                : conf==='medium'? 'text-amber-400 bg-amber-900/25 border-amber-700/40'
+                :                  'text-slate-400 bg-white/5 border-white/10';
+
+  const field = (label, val) => val
+    ? `<div class="flex items-center justify-between py-1.5 border-b border-white/5 last:border-0">
+        <span class="text-xs text-slate-500">${label}</span>
+        <span class="text-xs font-semibold text-slate-200">${esc(String(val))}</span>
+       </div>`
+    : '';
+
+  return `
+  <div class="dcard overflow-hidden w-full">
+    <div class="flex items-stretch">
+      ${previewUrl ? `
+      <div class="w-28 shrink-0 bg-black/20">
+        <img src="${previewUrl}" class="w-full h-full object-cover" style="max-height:160px"/>
+      </div>` : ''}
+      <div class="flex-1 p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-300">📄 Receipt analysed</span>
+          <span class="text-xs px-2 py-0.5 rounded-full border ${confCls}">${conf} confidence</span>
+        </div>
+        <div class="divide-y divide-white/5">
+          ${field('Amount',          ex.amount)}
+          ${field('Date',            ex.date)}
+          ${field('Payment mode',    ex.payment_mode)}
+          ${field('Merchant',        ex.merchant_name)}
+          ${field('Status',          ex.status)}
+          ${field('Transaction ID',  ex.transaction_id)}
+        </div>
+        <div class="text-xs text-slate-600 pt-1">Evidence ID: <span class="font-mono">${esc(result.evidence_id||'—')}</span></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+async function uploadReceipt(file) {
+  if (!S.mid) { addSystem('Select a merchant before uploading a receipt.'); return; }
+
+  // Show image preview as user "message"
+  const previewUrl = URL.createObjectURL(file);
+  const imgRow = document.createElement('div');
+  imgRow.className = 'flex justify-end';
+  imgRow.innerHTML = `
+    <div class="rounded-xl overflow-hidden border border-white/10 max-w-[220px]">
+      <img src="${previewUrl}" class="w-full object-cover" style="max-height:180px"/>
+      <div class="px-3 py-1.5 bg-white/5 text-xs text-slate-400">${esc(file.name)}</div>
+    </div>`;
+  chat.appendChild(imgRow);
+  scrollDown();
+
+  // Bot thinking card
+  const cardId = `ocr-${Date.now()}`;
+  addCard(`<div class="text-slate-500 text-xs">Analysing receipt with AI vision…</div>`, cardId);
+  setBusy(true);
+
+  try {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    form.append('merchant_id', S.mid);
+
+    const resp = await apiFetch('/api/v1/dispute/upload-receipt', { method:'POST', body:form });
+    const result = await resp.json();
+
+    const cardEl = document.getElementById(cardId);
+    const inner  = cardEl.querySelector('.max-w-\\[90\\%\\]');
+
+    if (result.ok) {
+      inner.innerHTML = renderReceiptCard(result, previewUrl);
+      // Build follow-up chips from extracted data
+      const chips = ['Is this amount correct?', 'How do I submit this as chargeback evidence?'];
+      if (result.extracted?.amount) chips.unshift(`I have a receipt for ${result.extracted.amount} — what should I do?`);
+      showChips(chips);
+    } else {
+      inner.innerHTML = `<div class="dcard px-4 py-3 text-red-400 text-sm">⚠️ ${esc(result.error||'OCR failed')}</div>`;
+    }
+    scrollDown();
+  } catch(e) {
+    document.getElementById(cardId)?.querySelector('.max-w-\\[90\\%\\]')
+      ?.replaceChildren(Object.assign(document.createElement('div'), {
+        className:'text-red-400 text-xs', textContent:'⚠️ Upload failed: '+e.message
+      }));
+  } finally {
+    setBusy(false);
+    document.getElementById('inp').focus();
+  }
+}
+
+// Wire attach button
+document.getElementById('attachBtn').addEventListener('click', () => {
+  document.getElementById('fileIn').click();
+});
+document.getElementById('fileIn').addEventListener('change', e => {
+  const file = e.target.files?.[0];
+  if (file) { uploadReceipt(file); e.target.value=''; }
+});
+
+// ── Agent streaming ───────────────────────────────────────────────────────────
+async function send() {
+  const inp = document.getElementById('inp');
+  const prompt = inp.value.trim();
+  if (!prompt || !S.mid || S.busy) return;
+  inp.value='';
+  document.getElementById('chips').classList.add('hidden');
+  setBusy(true);
+
+  addMsg('user', prompt);
+
+  const botId = `bot-${Date.now()}`;
+  addMsg('bot','<span class="text-slate-500 text-xs cursor">Thinking</span>', botId);
+  const bubble = botBubble(botId);
+
+  const toolsSeen=[];
+  let fullAnswer='';
+
+  try {
+    const resp = await apiFetch('/api/v1/ask/stream',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        merchant_id: S.mid,
+        prompt,
+        history: S.history.slice(-10),
+        session_id: S.sid,
+        chat_id: S.chatId,
+      }),
+    });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+    const reader = resp.body.getReader();
+    const dec = new TextDecoder();
+    let buf='';
+
+    while(true) {
+      const {done,value} = await reader.read();
+      if(done) break;
+      buf += dec.decode(value,{stream:true});
+      const lines = buf.split('\n');
+      buf = lines.pop();
+
+      for(const line of lines) {
+        if(!line.startsWith('data: ')) continue;
+        try {
+          const ev = JSON.parse(line.slice(6));
+
+          if(ev.type==='tool') {
+            toolsSeen.push(ev.name);
+            bubble.innerHTML = `<span class="text-slate-500 text-xs">Checking <span class="font-mono text-slate-400">${esc(ev.name)}</span>…</span>`;
+            scrollDown();
+          }
+          else if(ev.type==='answer') {
+            fullAnswer = ev.text;
+            bubble.className += ' md';
+            bubble.innerHTML = marked.parse(fullAnswer);
+            scrollDown();
+            if(ev.follow_ups?.length) showChips(ev.follow_ups);
+          }
+          else if(ev.type==='done') {
+            S.sid = ev.session_id;
+            if (ev.chat_id) S.chatId = ev.chat_id;
+            document.getElementById('sessionBadge').textContent = '🔗 '+S.sid.slice(0,8);
+            document.getElementById('sessionBadge').classList.remove('hidden');
+            if(toolsSeen.length) {
+              const tools = document.createElement('div');
+              tools.className='flex flex-wrap gap-1 mt-2 pt-2 border-t border-white/5';
+              tools.innerHTML = [...new Set(toolsSeen)].map(t=>
+                `<span class="text-xs font-mono text-slate-600 bg-white/5 rounded px-1.5 py-0.5">${t}</span>`
+              ).join('');
+              bubble.appendChild(tools);
+            }
+          }
+          else if(ev.type==='error') {
+            bubble.innerHTML = `<span class="text-red-400">⚠️ ${esc(ev.message)}</span>`;
+          }
+        } catch {}
+      }
+    }
+
+    S.history.push({role:'user',content:prompt},{role:'assistant',content:fullAnswer});
+
+  } catch(e) {
+    bubble.innerHTML = `<span class="text-red-400">⚠️ Could not reach server at ${esc(base())}. Is it running?</span>`;
+  } finally {
+    setBusy(false);
+    document.getElementById('inp').focus();
+  }
+}
+
+document.getElementById('sendBtn').addEventListener('click', send);
+document.getElementById('inp').addEventListener('keydown', e=>{
+  if(e.key==='Enter' && !e.shiftKey) send();
+});
+
+// ── Chat History ──────────────────────────────────────────────────────────────
+
+function toggleHistory(open) {
+  const drawer   = document.getElementById('historyDrawer');
+  const backdrop = document.getElementById('histBackdrop');
+  if (open) {
+    drawer.classList.add('open');
+    backdrop.classList.remove('hidden');
+    loadHistory();
+  } else {
+    drawer.classList.remove('open');
+    backdrop.classList.add('hidden');
+  }
+}
+
+function _relativeGroup(dateStr) {
+  const d = new Date(dateStr);
+  const now = new Date();
+  const diffMs = now - d;
+  const diffDays = Math.floor(diffMs / 86400000);
+  if (diffDays < 1) return 'Today';
+  if (diffDays < 2) return 'Yesterday';
+  if (diffDays < 7) return 'This week';
+  if (diffDays < 30) return 'This month';
+  return 'Older';
+}
+
+async function loadHistory() {
+  if (!S.mid) return;
+  const listEl = document.getElementById('historyList');
+  listEl.innerHTML = '<div class="text-xs text-slate-600 px-2 py-4 text-center">Loading…</div>';
+  try {
+    const r = await apiFetch(`/api/v1/chat/history?merchant_id=${encodeURIComponent(S.mid)}&limit=40`);
+    const data = await r.json();
+    const sessions = data.sessions || [];
+    if (!sessions.length) {
+      listEl.innerHTML = '<div class="text-xs text-slate-600 px-2 py-4 text-center">No past conversations.</div>';
+      return;
+    }
+
+    // Group by relative date
+    const groups = {};
+    const ORDER = ['Today','Yesterday','This week','This month','Older'];
+    sessions.forEach(s => {
+      const g = _relativeGroup(s.created_at);
+      if (!groups[g]) groups[g] = [];
+      groups[g].push(s);
+    });
+
+    let html = '';
+    ORDER.forEach(g => {
+      if (!groups[g]) return;
+      html += `<div class="px-2 pt-3 pb-1 text-xs text-slate-600 font-semibold uppercase tracking-wider">${g}</div>`;
+      groups[g].forEach(s => {
+        const isActive = S.chatId === s.chat_id;
+        const preview = esc(s.title || 'Conversation').slice(0, 60);
+        const ts = new Date(s.created_at).toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit'});
+        const mc = s.msg_count || 0;
+        html += `
+          <button class="hist-item w-full text-left rounded-lg px-2.5 py-2 transition-colors ${isActive ? 'active' : ''}"
+            onclick="loadSession(${s.chat_id})">
+            <div class="text-xs text-slate-300 font-medium truncate">${preview}</div>
+            <div class="text-xs text-slate-600 mt-0.5">${ts} · ${mc} msg${mc!==1?'s':''}</div>
+          </button>`;
+      });
+    });
+    listEl.innerHTML = html;
+  } catch(e) {
+    listEl.innerHTML = `<div class="text-xs text-red-500 px-2 py-3">Failed to load history: ${esc(e.message)}</div>`;
+  }
+}
+
+async function loadSession(chatId) {
+  toggleHistory(false);
+  if (!S.mid) return;
+
+  // Reset state for this session
+  S.chatId = chatId;
+  S.sid    = null;
+  S.history = [];
+  chat.innerHTML = '';
+  document.getElementById('chips').classList.add('hidden');
+  document.getElementById('sessionBadge').classList.add('hidden');
+
+  const loadingId = `hs-${Date.now()}`;
+  addCard('<div class="text-slate-500 text-xs">Loading conversation…</div>', loadingId);
+
+  try {
+    const r = await apiFetch(`/api/v1/chat/session/${chatId}/messages`);
+    const data = await r.json();
+    const msgs = data.messages || [];
+
+    document.getElementById(loadingId)?.remove();
+
+    if (!msgs.length) {
+      addSystem('Empty conversation.');
+      return;
+    }
+
+    addSystem('— Loaded past conversation —');
+
+    msgs.forEach(m => {
+      if (m.user)  addMsg('user', m.user);
+      if (m.bot) {
+        const botId = `hr-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        addMsg('bot', '', botId);
+        const bubble = botBubble(botId);
+        bubble.className += ' md';
+        bubble.innerHTML = marked.parse(m.bot);
+      }
+      // Rebuild in-memory history for follow-up context
+      if (m.user) S.history.push({role:'user',    content:m.user});
+      if (m.bot)  S.history.push({role:'assistant',content:m.bot});
+    });
+
+    scrollDown();
+
+    // Show follow-up chips from the last message
+    const last = msgs[msgs.length - 1];
+    if (last?.chips?.length) showChips(last.chips);
+
+  } catch(e) {
+    document.getElementById(loadingId)?.querySelector('.max-w-\\[90\\%\\]')
+      ?.replaceChildren(Object.assign(document.createElement('div'),{
+        className:'text-red-400 text-xs', textContent:'Failed to load session: '+e.message
+      }));
+  }
+}
+
+function newChat() {
+  S.sid    = null;
+  S.chatId = null;
+  S.history = [];
+  chat.innerHTML = '';
+  document.getElementById('chips').classList.add('hidden');
+  document.getElementById('sessionBadge').classList.add('hidden');
+  toggleHistory(false);
+  if (S.mid) loadWelcome();
+}
+
+// Wire history buttons
+document.getElementById('historyBtn').addEventListener('click', () => toggleHistory(true));
+document.getElementById('closeHistory').addEventListener('click', () => toggleHistory(false));
+document.getElementById('newChatBtn').addEventListener('click', newChat);
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+loadMerchants();
+</script>
+</body>
+</html>

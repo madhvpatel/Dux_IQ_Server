@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: duxiq-api
+    runtime: docker
+    plan: standard
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: qwen/qwen3-32b
+      - key: DUXIQ_DISABLE_KB
+        value: "0"
+      - key: DUXIQ_DISABLE_INSIGHTS
+        value: "0"
+      - key: WEB_CONCURRENCY
+        value: "1"

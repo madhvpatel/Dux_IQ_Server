@@ -1,0 +1,25 @@
+.git
+.DS_Store
+.env
+.env.*
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+node_modules/
+IQ/frontend/node_modules/
+IQ/frontend/.expo/
+IQ/frontend/.metro-cache/
+IQ/frontend/dist/
+output/
+backups/
+access.log*
+*.tar
+*.tar.gz
+logs/*.log
+logs/*.jsonl
+logs/old sims/
+tests/*.jsonl
